@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0d2144">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Walk, ride the local train and watch the sea together. A quiet 3D village for one to four friends.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-32PwcVxsjSsnuv6tToI2nfKN3i73USx6TYUi4H8Awto='; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: data:; connect-src wss://broker.emqx.io:8084; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IQvQuIw3XvoEpJ5zofsh7y1YCzsf9HD+dRT4ctlGtRc='; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: data:; connect-src wss://broker.emqx.io:8084; base-uri 'none'; object-src 'none'; form-action 'none'">
 <title>Afterglow Together · The Road to the Sea</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2321385a'/%3E%3Ccircle cx='32' cy='28' r='15' fill='%23ffcca0'/%3E%3Cpath d='M3 33H61V52H3' fill='%2321385a'/%3E%3Cpath d='M8 34h48M16 40h29m-21 6h14m-8 6h6' stroke='%23ffecd5' stroke-width='2.6'/%3E%3C/svg%3E">
 <style>*{box-sizing:border-box}
@@ -12075,12 +12075,17 @@ function bindControls(){
   })
   for(const evt of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(evt,()=>{dragging=false})
   canvas.oncontextmenu=e=>e.preventDefault()
-  window.addEventListener('blur',()=>{clearInput();remember()})
-  window.addEventListener('pagehide',()=>{remember();audio?.pause()})
+  // An untouched title or invitation tab may hold an older copy of the save
+  // than another active solo tab. Only gameplay owns an interruption save.
+  const interruptedWalk=()=>{
+    if(game.phase==='walking'||game.phase==='menu')remember()
+  }
+  window.addEventListener('blur',()=>{clearInput();interruptedWalk()})
+  window.addEventListener('pagehide',()=>{interruptedWalk();audio?.pause()})
   document.addEventListener('visibilitychange',()=>{
     game.hidden=document.hidden
     clearInput()
-    if(game.hidden){game.party?.mute();interruptSeaWatch();stopCard();stopFrames();remember();audio?.pause()}
+    if(game.hidden){game.party?.mute();interruptSeaWatch();stopCard();stopFrames();interruptedWalk();audio?.pause()}
     else if(inVillage()){
       enableAudio()
       resetPacing()
@@ -12092,7 +12097,7 @@ function bindControls(){
     if(game.phase==='title'||game.phase==='preferences')titleView()
   })
   canvas.addEventListener('webglcontextlost',e=>{
-    e.preventDefault();stopFrames();remember();unlock();game.party?.end('ended')
+    e.preventDefault();stopFrames();interruptedWalk();unlock();game.party?.end('ended')
     fail(Error(tr('graphicsLost')))
   })
 }

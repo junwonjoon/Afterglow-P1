@@ -51,7 +51,7 @@ Use Node.js 22.12 or newer and a recent desktop Chrome or Chromium with WebGL 2.
 | `npm run build` | Make a local studio build and the self-contained Pages release in `docs/index.html` |
 | `npm test` | World, single-player browser, sound and local shared-walk regression tests |
 | `npm run test:party` | Invitation rules, looks, 68 bench positions and two tabs with synthetic audio |
-| `npm run test:release` | Verify release bytes, script policy, privacy, localization and a two-tab visit |
+| `npm run test:release` | Verify release bytes, script policy, privacy, localization, four visitors and a full room |
 | `npm run test:friends` | Opt-in live broker and STUN test with four isolated browser profiles |
 | `npm run test:soundscape` | Measure the environmental mix in real time |
 

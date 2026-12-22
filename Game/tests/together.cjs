@@ -115,9 +115,9 @@ async function main(){
         }
       }else assert.equal(await p.evaluate(()=>location.hash),'')
       await p.locator('#nickname').waitFor()
-      await p.fill('#nickname',names[i])
+      await p.fill('#nickname',names[i]||'Mei')
       if(!i)await p.selectOption('#linkMode',online?'online':'device')
-      if(i){
+      if(i&&i<4){
         await p.click('#chooseLook')
         await p.selectOption('#preset',String(i))
         await p.click('#keepLook')
@@ -145,7 +145,8 @@ async function main(){
       if(i===1){
         await host.click('.request .bayText')
         await p.locator('#nickname').waitFor()
-        assert.equal(await p.evaluate(()=>checks.pcs.length+checks.calls),0)
+        await p.evaluate(()=>window.dispatchEvent(new Event('blur')))
+        assert.equal(await p.evaluate(()=>checks.writes+checks.pcs.length+checks.calls),0)
         await p.click('#startRoom')
         await host.locator('.request').waitFor({timeout:28000})
         console.log('Entry declined and requested again without opening a peer connection.')
@@ -157,6 +158,18 @@ async function main(){
       await p.locator('#partyHUD').waitFor({timeout:18000})
       await host.waitForFunction(n=>document.querySelectorAll('.guest').length===n,i+1)
       console.log('Admitted walker',i+1)
+    }
+    if(people===4){
+      const extra=await pageFor(4,url)
+      await extra.click('#startRoom')
+      await extra.waitForFunction(()=>document.querySelector('#bayStatus').textContent.includes('Four walkers'))
+      await extra.evaluate(()=>window.dispatchEvent(new Event('blur')))
+      assert.equal(await extra.evaluate(()=>checks.pcs.length+checks.calls+checks.writes),0)
+      assert.equal(await host.locator('.request').count(),0)
+      await extra.close()
+      list.pop()
+      assert.equal(await host.evaluate(()=>localStorage.getItem('afterglow.p1.walk.v1')),host.saved)
+      console.log('Fifth guest denied. Closing the tab leaves the solo save unchanged.')
     }
     for(const p of list){
       await p.waitForFunction(n=>checks.pcs.filter(pc=>pc.connectionState==='connected').length===n,nPeers(),{timeout:17000})
@@ -224,7 +237,20 @@ async function main(){
       console.log('Checked 100+ metre room speech and 4 dB spatial limit in both directions.')
     }
     await host.click('#toWalk')
-    await host.keyboard.press('v')
+    if(people>2){
+      // Exercise the same visibility events in headless profiles where
+      // Chrome otherwise emulates focus in every tab.
+      await host.evaluate(()=>{
+        Object.defineProperty(document,'hidden',{configurable:true,value:true})
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+      await host.waitForFunction(()=>checks.tracks.every(t=>t.readyState==='ended'))
+      await host.evaluate(()=>{
+        delete document.hidden
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+      assert.equal(await host.evaluate(()=>document.querySelector('#partyMic').ariaPressed),'false')
+    }else await host.keyboard.press('v')
     if(people>2){
       for(const p of list.slice(1))await p.waitForFunction(n=>checks.meters.filter(x=>checks.energy(x)>.01).length===n,people-2)
       assert(await host.evaluate(()=>checks.meters.every(x=>checks.energy(x)>.01)))

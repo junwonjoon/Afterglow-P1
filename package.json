@@ -10,7 +10,7 @@
     "build": "node Game/tools/build.cjs",
     "test": "npm run test:world && npm run test:browser && npm run test:party",
     "test:party": "npm run build && node --test --test-reporter=spec Game/tests/looks.cjs Game/tests/rooms-online.cjs Game/tests/invitations.cjs && node Game/tests/bench.cjs && node Game/tests/together.cjs",
-    "test:release": "node Game/tests/release.cjs && node Game/tests/together.cjs --release",
+    "test:release": "node Game/tests/release.cjs && node Game/tests/together.cjs --release --four",
     "test:friends": "npm run build && node Game/tests/together.cjs --online --four",
     "test:quick": "node --test --test-concurrency=2 --test-reporter=spec Game/tests/seating.cjs Game/tests/railway.cjs Game/tests/line.cjs Game/tests/station-paths.cjs Game/tests/neighbours.cjs Game/tests/rooms.cjs Game/tests/voyage.cjs Game/tests/sea.cjs Game/tests/pastimes.cjs Game/tests/angling.cjs Game/tests/quiet.cjs Game/tests/vignettes.cjs Game/tests/acoustics.cjs Game/tests/surfaces.cjs Game/tests/details.cjs Game/tests/landing.cjs Game/tests/pacing.cjs Game/tests/sightings.cjs",
     "test:world": "npm run test:quick && node --test --test-concurrency=2 --test-reporter=spec Game/tests/layout.cjs Game/tests/terrain.cjs Game/tests/fixtures.cjs Game/tests/freedom.cjs Game/tests/roofs.cjs Game/tests/explore.cjs Game/tests/roam.cjs",

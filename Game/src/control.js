@@ -587,12 +587,17 @@ function bindControls(){
   })
   for(const evt of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(evt,()=>{dragging=false})
   canvas.oncontextmenu=e=>e.preventDefault()
-  window.addEventListener('blur',()=>{clearInput();remember()})
-  window.addEventListener('pagehide',()=>{remember();audio?.pause()})
+  // An untouched title or invitation tab may hold an older copy of the save
+  // than another active solo tab. Only gameplay owns an interruption save.
+  const interruptedWalk=()=>{
+    if(game.phase==='walking'||game.phase==='menu')remember()
+  }
+  window.addEventListener('blur',()=>{clearInput();interruptedWalk()})
+  window.addEventListener('pagehide',()=>{interruptedWalk();audio?.pause()})
   document.addEventListener('visibilitychange',()=>{
     game.hidden=document.hidden
     clearInput()
-    if(game.hidden){game.party?.mute();interruptSeaWatch();stopCard();stopFrames();remember();audio?.pause()}
+    if(game.hidden){game.party?.mute();interruptSeaWatch();stopCard();stopFrames();interruptedWalk();audio?.pause()}
     else if(inVillage()){
       enableAudio()
       resetPacing()
@@ -604,7 +609,7 @@ function bindControls(){
     if(game.phase==='title'||game.phase==='preferences')titleView()
   })
   canvas.addEventListener('webglcontextlost',e=>{
-    e.preventDefault();stopFrames();remember();unlock();game.party?.end('ended')
+    e.preventDefault();stopFrames();interruptedWalk();unlock();game.party?.end('ended')
     fail(Error(tr('graphicsLost')))
   })
 }

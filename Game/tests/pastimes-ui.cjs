@@ -1,0 +1,92 @@
+const {run}=require('./studio.cjs'),assert=require('node:assert/strict')
+const {listen}=require('./meter.cjs')
+run(async(page,shot)=>{
+  const key=k=>page.keyboard.press(k),wait=fn=>page.waitForFunction(fn,null,{timeout:6700})
+  const start=async()=>{
+    await page.evaluate(()=>Object.assign(studio.prefs,{drag:true,music:0,steps:0}))
+    await page.click('#start')
+    await wait(()=>studio.soundMix()?.out.context.state==='running'&&document.querySelector('#title').hidden)
+  }
+  const place=async(id,clock=710)=>{
+    await page.evaluate(([id,clock])=>{
+      const {game,eye,settleStride,refreshHud,selectWeather,heightAt,visitorRooms,pastimes}=studio
+      Object.assign(game,{fixed:true,clock})
+      selectWeather('clear',true)
+      let x,z,yaw,pitch,foot
+      if(id==='box'){
+        const b=pastimes.box
+        x=b.x-.294;z=b.z-1.106;yaw=.26;pitch=-.328
+      }else if(id==='water'){
+        x=83;z=211.97;yaw=-.11;pitch=-.243
+      }else{
+        const r=visitorRooms.find(p=>p.tea===(id==='tea'))
+        x=r.vase[0]+r.h.c*1.236;z=r.vase[1]-r.h.s*1.236
+        yaw=r.h.yaw-Math.PI/2;pitch=-.288;foot=r.y
+      }
+      foot??=heightAt(x,z)
+      Object.assign(eye,{x,z,yaw,pitch,foot,y:foot+1.6,lift:1.6})
+      settleStride();refreshHud(true)
+    },[id,clock])
+    await page.waitForTimeout(330)
+  }
+  await start()
+  const {mark,check,silent}=await listen(page)
+  await place('box')
+  assert.equal(await page.evaluate(()=>studio.interaction()?.id),'musicBox')
+  await mark()
+  await key('e')
+  await wait(()=>studio.pastimes.box.playing)
+  await check('wind the lighthouse',770,.0025)
+  await shot('little-harbour')
+  await key('m')
+  const paused=await page.evaluate(()=>studio.pastimes.box.t)
+  await silent('map over music box',833)
+  assert.equal(await page.evaluate(()=>studio.pastimes.box.t),paused)
+  await key('m')
+  await check('resume the tune',920,.0011)
+  await key('e')
+  await silent('stop the tune',720)
+  await place('studio')
+  assert.equal(await page.evaluate(()=>studio.interaction()?.id),'flowers')
+  await shot('blue-hydrangeas')
+  await mark();await key('e')
+  await wait(()=>studio.prefs.flowers===1)
+  await check('stems and china',726,.0014)
+  await shot('white-daisies')
+  await key('e')
+  await wait(()=>studio.prefs.flowers===2)
+  await page.waitForTimeout(760)
+  await shot('pink-cosmos')
+  await page.reload();await wait(()=>window.studio)
+  await start()
+  assert.equal(await page.evaluate(()=>studio.prefs.flowers),2)
+  await place('tea',450)
+  await shot('shared-flowers')
+  assert.equal(await page.evaluate(()=>studio.interaction()?.id),'flowers')
+  await key('e')
+  await wait(()=>studio.prefs.flowers===0)
+  await place('water',448)
+  const sea=await listen(page)
+  assert.equal(await page.evaluate(()=>studio.interaction()?.id),'skip')
+  await page.waitForTimeout(580)
+  await sea.mark()
+  await key('e')
+  await page.waitForTimeout(171)
+  await shot('skip-hand')
+  await wait(()=>studio.pastimes.skip?.next===1)
+  await shot('skip-splash')
+  await wait(()=>!studio.pastimes.skip)
+  await sea.check('skipping contacts',321,.002)
+  await sea.silent('last ripple')
+  await key('e');await page.keyboard.down('s')
+  await wait(()=>!studio.pastimes.skip)
+  await page.keyboard.up('s')
+  await sea.silent('stone put down',1200)
+  await page.evaluate(()=>{studio.prefs.reduced=true;studio.prefs.ambient=0})
+  await place('water',504)
+  await key('e')
+  await wait(()=>studio.pastimes.skip?.next>=1)
+  assert.equal(await page.evaluate(()=>studio.footWater.length),0)
+  await sea.silent('muted objects')
+  console.log('Voluntary, replayable, saved and audible objects, interruption, reduced motion and mute OK')
+}).catch(error=>{console.error(error);process.exitCode=1})

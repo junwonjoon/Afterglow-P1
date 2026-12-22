@@ -1,0 +1,65 @@
+// A sighting counts only while the ocean is in frame and tested against the
+// rendered depth buffer. Only the long quiet intervals are skipped here.
+const {run}=require('./studio.cjs')
+const assert=require('node:assert/strict')
+run(async(page,shot)=>{
+  const wait=fn=>page.waitForFunction(fn,null,{timeout:8500})
+  const read=()=>page.evaluate(()=>{
+    const {seconds,jump,next,seen,coastDue,coastAt}=studio.pod
+    return {seconds,seen,next,coastDue,coastAt,d:jump?.d,t:jump?.t,visible:jump?.visible}
+  })
+  await page.evaluate(()=>{studio.prefs.drag=true;studio.game.fixed=true})
+  await page.locator('#start').click()
+  const inland=()=>page.evaluate(()=>{studio.eye.yaw=Math.PI})
+  await inland()
+  await wait(()=>studio.pod.seconds>1.7)
+  assert.equal((await read()).t,undefined)
+  await page.keyboard.press('Escape')
+  const paused=await read()
+  await page.waitForTimeout(340)
+  assert.equal((await read()).seconds,paused.seconds)
+  await page.locator('#resume').click()
+  await page.evaluate(()=>{studio.eye.yaw=-.389})
+  // Turn away after the first visible samples, before 340 ms. The hill
+  // should get a new chance without consuming the later coastal one.
+  await wait(()=>studio.pod.jump?.visible>.06)
+  await inland()
+  await wait(()=>!studio.pod.jump)
+  assert.equal((await read()).seen,0)
+  assert.equal((await read()).coastDue,false)
+  await page.evaluate(()=>{studio.eye.yaw=-.389})
+  await wait(()=>studio.pod.jump?.t>-.048)
+  await shot('openWater')
+  await wait(()=>studio.pod.seen===1)
+  const hill=await read()
+  assert(hill.d>160&&hill.visible>=.34&&hill.coastDue)
+  assert(hill.next-hill.seconds>480)
+  await wait(()=>!studio.pod.jump)
+  await page.evaluate(()=>{
+    const {eye,settleStride,heightAt,pod}=studio
+    const x=105.47,z=203,y=heightAt(x,z)
+    Object.assign(eye,{x,z,foot:y,y:y+1.6,yaw:.013,pitch:-.088})
+    settleStride()
+    pod.seconds=pod.coastAt+.2
+  })
+  // The promised nearer jump must survive an early turn inland.
+  await wait(()=>studio.pod.jump)
+  assert((await read()).d<84)
+  await inland()
+  await wait(()=>!studio.pod.jump)
+  assert.equal((await read()).seen,1)
+  await page.evaluate(()=>{studio.eye.yaw=.056})
+  await wait(()=>studio.pod.jump?.t>-.113)
+  await shot('fromTheBeach')
+  await wait(()=>studio.pod.seen===2)
+  const beach=await read()
+  assert(beach.d<84&&!beach.coastDue&&beach.next-beach.seconds>480)
+  await wait(()=>!studio.pod.jump)
+  await page.evaluate(()=>{studio.pod.seconds=studio.pod.next-5})
+  await page.waitForTimeout(270)
+  assert.equal((await read()).t,undefined)
+  await page.evaluate(()=>{studio.pod.seconds=studio.pod.next+.1})
+  await wait(()=>studio.pod.seen===3)
+  assert.equal((await read()).coastDue,false)
+  console.log('Active time, hidden ocean, hill, missed jump, near-water retry and longer stay OK',hill,beach)
+}).catch(e=>{console.error(e);process.exitCode=1})

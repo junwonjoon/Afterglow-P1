@@ -1,2 +1,60 @@
-# Afterglow-P1
-Afterglow Together · Explore a seaside village with friends. A separate P1 preview for desktop browsers.
+# Afterglow Together
+
+[Walk into the village](https://junwonjoon.github.io/Afterglow-P1/) · [Original solo edition](https://junwonjoon.github.io/Afterglow/)
+
+A quiet first-person walk for one to four people in a seaside village. Catch the local train up the hill, pick a window seat in the tea house, or stay on a bench and watch the light change. This is a separate desktop browser preview. English and 한국어 are available in Settings.
+
+## Meet a friend
+
+1. Pick a look in **Wardrobe**, then choose **Walk together → Online link → Create a room**.
+2. Use **Copy invite link** and send it privately. The link lets a friend request entry while the host keeps the room open.
+3. A guest opens the link, picks a name and chooses **Ask to join**. Check the four digits with each other through a trusted channel. The host selects **Admit**.
+4. Meet at the hilltop lookout. Everyone starts with their mic off. Press **V** if you want to speak. Joining and listening work without mic access.
+
+**한국어** · 설정에서 한국어를 고른 뒤 **함께 걷기 → 인터넷으로 초대 → 방 만들기**를 누르세요. 친구에게 링크를 보내고 네 자리 번호를 서로 확인한 뒤 승인하면 전망대에서 만나요. **G**로 친구와 초대를 관리하고 **V**로 내 마이크를 켜거나 끌 수 있어요. 거리가 멀어져도 기본 모드에서는 목소리가 그대로 들려요.
+
+| Control | Action |
+| --- | --- |
+| WASD, mouse or arrow keys | Walk and look around |
+| Shift, Space | Run, jump or stand up |
+| F | Sit or stand, including on the train |
+| E | Use the nearby object, greet a neighbour, fish or steer the boat |
+| G | Friends, invitations, listener volumes and wardrobe |
+| V | Toggle your own microphone or cancel a pending request |
+| R | Wave |
+| M | Unfold the map and locate friends |
+| Esc | Settings, weather and time |
+
+The host sets the sky, 40-minute clock and voice mode. **Whole village** keeps speech at a consistent level. **Direction & distance** adds positioning and caps the distance and obstruction adjustment at 4 dB. Each listener can turn an individual voice down to zero. A hidden tab turns its mic off. Turn it back on yourself when you return.
+
+## What a room shares
+
+The host coordinates admission, a maximum of four walkers, bench and train seats, the train timetable, weather, residents, cats, doors, objects and the boat. Walk through open train doors to board. Only one person can steer the boat. Others see it from shore or the water. Motion and sounds are rendered by each browser, so exact frames and local effects may differ. The solo save stays separate from the visit.
+
+Keep the host tab open and active. Closing it ends the room. Locking or renewing an invitation retires the old link. Removing someone disconnects their visit and changes the invitation. New visits need approval. There is no account or host migration.
+
+## Connection and privacy
+
+- Share links with people you trust. A name is self-chosen. The four digits help match a pending request to your friend. They do not establish identity.
+- Solo walks use the assets bundled in the page. **Tabs on this browser** uses a local browser channel for invitations between tabs of the same profile and origin.
+- **Online link** exchanges encrypted connection messages using the [public EMQX broker](https://www.emqx.com/en/mqtt/public-mqtt5-broker). It uses [Cloudflare STUN](https://developers.cloudflare.com/realtime/sfu/get-started/connection-patterns/) to help establish direct WebRTC connections. These services can observe network metadata such as your IP address. Peers may also learn your IP. Public infrastructure can be unavailable.
+- The invitation is in a URL fragment. The game clears it on opening. The host keeps its private key in memory. Invitation messages use browser Web Crypto and temporary keys. The game does not ask the broker to retain messages. Treat the link as private even after sharing it in a messenger.
+- World updates travel between each guest and the host over WebRTC. Voice travels directly between each pair. The game does not send voice to the invitation service or add voice to sound postcards. Calls need a compatible browser and network. There is no [TURN relay](https://webrtc.org/getting-started/turn-server), so some networks cannot connect.
+- A separate repository and path do not create a separate browser origin. The original and preview sites share the GitHub Pages origin. The preview uses dedicated storage keys. Browser permissions can apply across paths on that origin.
+
+## Build and test
+
+Use Node.js 22.12 or newer and a recent desktop Chrome or Chromium with WebGL 2. Install the locked developer dependencies with `npm ci`. If Chrome is not installed, set `CHROME` to its executable or install Playwright Chromium with `npx playwright install chromium`.
+
+| Command | Scope |
+| --- | --- |
+| `npm run build` | Make a local studio build and the self-contained Pages release in `docs/index.html` |
+| `npm test` | World, single-player browser, sound and local shared-walk regression tests |
+| `npm run test:party` | Invitation rules, looks, 68 bench positions and two tabs with synthetic audio |
+| `npm run test:release` | Verify release bytes, script policy, privacy, localization and a two-tab visit |
+| `npm run test:friends` | Opt-in live broker and STUN test with four isolated browser profiles |
+| `npm run test:soundscape` | Measure the environmental mix in real time |
+
+For development, serve `docs/` on localhost. The release omits the studio camera and test handles. GitHub Pages serves `main` from `/docs`. A release check can target the deployed site with `WALK_SITE=https://junwonjoon.github.io/Afterglow-P1/ node Game/tests/together.cjs --online --four`. Browser profiles on one computer cannot establish compatibility between independent home networks.
+
+[Recording credits](Game/art/credits.md)

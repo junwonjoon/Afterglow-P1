@@ -1,0 +1,92 @@
+// Measure actual PCM after the game's compressor. No physical microphone,
+// speaker access, remote asset or audio recording permission is involved.
+// Quieten every unrelated layer to detect a silent or misrouted effect.
+const assert=require('node:assert/strict'),{run}=require('./studio.cjs')
+run(async page=>{
+  const key=k=>page.keyboard.press(k),wait=fn=>page.waitForFunction(fn,null,{timeout:6500})
+  const pause=ms=>page.waitForTimeout(ms)
+  await page.evaluate(()=>Object.assign(studio.prefs,{drag:true,music:0,steps:0,hudMode:'off'}))
+  await page.click('#start')
+  await wait(()=>studio.soundMix?.()?.out.context.state==='running')
+  await page.evaluate(()=>{
+    const {eye,game,settleStride,refreshHud,selectWeather}=studio
+    selectWeather('clear',true)
+    Object.assign(game,{fixed:true,clock:1030})
+    Object.assign(eye,{x:210.5,z:233,yaw:0,pitch:-.27,foot:2.04,y:3.64})
+    settleStride();refreshHud(true)
+  })
+  const {mark,check,silent}=await require('./meter.cjs').listen(page)
+  await silent('moored')
+  await key('e')
+  await check('cast',910,.0015)
+  await wait(()=>studio.game.fishing?.phase==='wait')
+  await check('float landing',560,.0015)
+  await silent('waiting')
+  await page.evaluate(()=>{
+    const f=studio.game.fishing
+    f.t=f.wait-.1
+  })
+  await wait(()=>studio.game.fishing?.phase==='bite')
+  await check('double dip',605,.002)
+  await key('e')
+  await check('hook and ratchet',1060,.002)
+  await wait(()=>studio.game.fishing?.phase==='release')
+  await mark()
+  await wait(()=>!studio.game.fishing)
+  await check('return to water',570,.0015)
+  await silent('line recovered')
+  await key('e')
+  await pause(251);await key('a')
+  await wait(()=>!studio.game.fishing)
+  await silent('cancel mid-cast',365)
+  await page.evaluate(()=>{
+    const {skiff,game,eye,advance}=studio
+    Object.assign(skiff,{x:176,z:386,yaw:0,speed:0})
+    game.sailing=true;eye.yaw=0;advance(1/60)
+  })
+  await pause(815);await mark()
+  const idle=await check('outboard idle',511,.0008,.019)
+  await page.keyboard.down('w')
+  await wait(()=>studio.skiff.speed>3.9)
+  await mark()
+  const fast=await check('open throttle',702,.003,.047)
+  assert(fast.rms>idle.rms*1.15,'missing acceleration')
+  for(const sign of [-1,1]){
+    await page.evaluate(side=>{studio.eye.yaw=side*Math.PI*.5},sign)
+    await pause(470);await mark()
+    const {l,r}=await check('stern direction '+sign,496,.002,.06)
+    assert((r-l)*sign>0,'stern stayed on the wrong side')
+  }
+  await page.evaluate(()=>{studio.prefs.ambient=0})
+  await silent('ambient disabled',1450)
+  await page.evaluate(()=>{studio.prefs.ambient=68})
+  await check('ambient restored',590,.001)
+  await page.keyboard.up('w')
+  await wait(()=>Math.abs(studio.skiff.speed)<.079)
+  await key('Space')
+  await wait(()=>studio.gait.swimming)
+  await mark();await check('jump into sea',560,.003)
+  await silent('treading water',1960)
+  await page.keyboard.down('w')
+  await check('swim stroke',1150,.0018)
+  await page.keyboard.up('w')
+  await silent('stop swimming',1350)
+  // Jumping out with ambience muted must still shut down the outboard.
+  // Re-enable the mix after the usual engine tail would have expired.
+  await page.evaluate(()=>{
+    const {skiff,game,eye,advance}=studio
+    Object.assign(skiff,{x:176,z:386,yaw:0,speed:0})
+    game.sailing=true;eye.yaw=0;advance(1/60)
+  })
+  await pause(800);await mark()
+  await check('restarted outboard',520,.0008)
+  await page.evaluate(()=>{studio.prefs.ambient=0})
+  await pause(225);await key('Space')
+  await wait(()=>!studio.game.sailing&&studio.gait.swimming)
+  await silent('muted disembark',3000)
+  await page.evaluate(()=>{studio.prefs.ambient=68})
+  await silent('no phantom outboard after unmute',400)
+  const peak=await page.evaluate(()=>meter.peak)
+  assert(Number.isFinite(peak)&&peak<.65,'bad output peak '+peak)
+  console.log('Isolated effects on final stereo mix. Peak',peak.toFixed(4))
+}).catch(error=>{console.error(error);process.exitCode=1})

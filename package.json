@@ -1,0 +1,44 @@
+{
+  "name": "afterglow-p1",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Afterglow Together · a seaside village for one to four friends",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "node Game/tools/build.cjs",
+    "test": "npm run test:world && npm run test:browser && npm run test:party",
+    "test:party": "npm run build && node --test --test-reporter=spec Game/tests/looks.cjs Game/tests/rooms-online.cjs Game/tests/invitations.cjs && node Game/tests/bench.cjs && node Game/tests/together.cjs",
+    "test:release": "node Game/tests/release.cjs && node Game/tests/together.cjs --release",
+    "test:friends": "npm run build && node Game/tests/together.cjs --online --four",
+    "test:quick": "node --test --test-concurrency=2 --test-reporter=spec Game/tests/seating.cjs Game/tests/railway.cjs Game/tests/line.cjs Game/tests/station-paths.cjs Game/tests/neighbours.cjs Game/tests/rooms.cjs Game/tests/voyage.cjs Game/tests/sea.cjs Game/tests/pastimes.cjs Game/tests/angling.cjs Game/tests/quiet.cjs Game/tests/vignettes.cjs Game/tests/acoustics.cjs Game/tests/surfaces.cjs Game/tests/details.cjs Game/tests/landing.cjs Game/tests/pacing.cjs Game/tests/sightings.cjs",
+    "test:world": "npm run test:quick && node --test --test-concurrency=2 --test-reporter=spec Game/tests/layout.cjs Game/tests/terrain.cjs Game/tests/fixtures.cjs Game/tests/freedom.cjs Game/tests/roofs.cjs Game/tests/explore.cjs Game/tests/roam.cjs",
+    "test:mix": "node Game/tests/sound-return.cjs && node Game/tests/sound-cues.cjs && node Game/tests/sound-walk.cjs && node Game/tests/sound-levels.cjs",
+    "test:soundscape": "npm run build && node Game/tests/soundscape.cjs",
+    "test:audio": "npm run build && node Game/tests/acoustics.cjs && node Game/tests/life.cjs && node Game/tests/senses.cjs && npm run test:mix && node Game/tests/atmosphere.cjs && node Game/tests/water-audio.cjs && node Game/tests/pastimes-ui.cjs",
+    "test:launch": "npm run build && node Game/tests/launch.cjs --http",
+    "test:views": "npm run build && node Game/tests/views.cjs",
+    "test:visual": "npm run build && node Game/tests/flicker.cjs && node Game/tests/horizon.cjs",
+    "test:browser": "npm run build && node Game/tests/launch.cjs && node Game/tests/journey.cjs && node Game/tests/rest.cjs && node Game/tests/walk.cjs && node Game/tests/menu.cjs && node Game/tests/display.cjs && node Game/tests/adaptive.cjs && node Game/tests/return.cjs && node Game/tests/revisit.cjs && node Game/tests/language.cjs && node Game/tests/life.cjs && node Game/tests/visit.cjs && node Game/tests/senses.cjs && node Game/tests/dolphins.cjs && node Game/tests/comfort.cjs && node Game/tests/flicker.cjs && node Game/tests/horizon.cjs && npm run test:mix && node Game/tests/atmosphere.cjs && node Game/tests/glass.cjs && node Game/tests/ride.cjs && node Game/tests/fishing.cjs && node Game/tests/boating.cjs && node Game/tests/swimming.cjs && node Game/tests/water-audio.cjs && node Game/tests/pastimes-ui.cjs",
+    "paths": "node Game/tools/approaches.cjs",
+    "test:paths": "node Game/tools/approaches.cjs --check",
+    "test:explore": "node Game/tests/explore.cjs",
+    "test:roam": "node Game/tests/roam.cjs",
+    "test:offpath": "node Game/tests/offpath.cjs",
+    "test:scenery": "node Game/tests/scenery.cjs",
+    "test:tabs": "node Game/tests/tabs.cjs",
+    "test:loop": "node Game/tests/lap.cjs",
+    "test:time": "node Game/tests/light.cjs",
+    "test:endurance": "node Game/tests/endurance.cjs",
+    "test:stay": "node Game/tests/stay.cjs",
+    "test:performance": "node Game/tests/timing.cjs",
+    "test:survey": "node Game/tests/survey.cjs",
+    "pack:offline": "npm run build && cd Game && zip -X -9 Afterglow.zip index.html art/credits.md",
+    "test:idle": "node Game/tests/soak.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1",
+    "sharp": "0.35.6"
+  }
+}

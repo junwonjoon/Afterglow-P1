@@ -1,0 +1,95 @@
+<div id="partyHUD" hidden>
+  <button id="partyPanel" aria-label="Friends and invitations" data-aria-ko="친구와 초대"><svg><use href="#friends"/></svg><span id="partyCount"></span><kbd>G</kbd></button>
+  <button id="partyMic" aria-pressed="false"><svg><use href="#micOff"/></svg><span></span><kbd>V</kbd></button>
+</div>
+<div id="seaNotice" hidden role="status"></div>
+<dialog id="social" class="bay" aria-labelledby="roomTitle">
+  <div class="inset">
+    <div class="bayHeading">
+      <div><div class="kicker">Afterglow &nbsp; / &nbsp; P1</div><h2 id="roomTitle" data-ko="함께 걷기">Walk together</h2></div>
+      <button class="circle" id="hideSocial" aria-label="Close" data-aria-ko="닫기"><svg><use href="#close"/></svg></button>
+    </div>
+    <section id="quay">
+      <svg id="harbor" aria-hidden="true" viewBox="0 0 450 90" preserveAspectRatio="xMidYMid slice">
+        <defs><linearGradient id="cove" x2="0" y2="1"><stop stop-color="#556b98"/><stop offset=".7" stop-color="#ffbc91"/><stop offset=".71" stop-color="#9a91a5"/><stop offset="1" stop-color="#436d88"/></linearGradient></defs>
+        <path fill="url(#cove)" d="M0 0h450v90H0z"/><circle cx="280" cy="50" r="15.5" fill="#fff3c8"/>
+        <g fill="#4c5675"><path d="M0 35l25 4 7-2 23 8 17-1 21 9 18-1 43 8H0zM372 61l17-5 8 1 25-11 28-4V61z"/></g>
+        <g fill="#1b3953"><path d="M0 45l6 1 27 2 24 9 26 1 14 8H0zM450 45l-20-1-18 6-23 10-29 4-12 4h102z"/>
+        <path d="M387 61l3-25h8l3 24zM388 36v-3h12v3zM389 28l5-5 5 5z"/><path d="M391 29h6v3h-6z" fill="#fff7c9"/>
+        <path d="M0 73h115v3H0zM76 76h3v14h-3zM104 76h3v14h-3zM69 73V59h29v14h-2v-5H71v5z"/>
+        <circle cx="77" cy="53" r="4"/><circle cx="88" cy="52" r="4.3"/><path d="M72 62q1-12 10-4l1 5q0-9 7-7l4 7z"/>
+        </g>
+        <g stroke="#ffe7b4" stroke-width="1.2"><path d="M259 65h40m-33 3h30m-26 3h13m-7 4h18m-27 3h13m-5 4h9"/></g>
+        <g stroke="#2d405b" stroke-width="1.4"><path d="M160 29q5 0 7 4 2-5 8-6m11-10q5 0 6 3 2-4 6-4m12 18q4-1 6 3 1-4 5-5"/></g>
+      </svg>
+      <p id="socialIntro" data-ko="친구와 나란히 걷거나, 네 사람이 한 벤치에 앉아 해가 지는 걸 바라봐요.">Meet at the lookout, catch the local train, or save a seat for a friend. Up to four walkers.</p>
+      <div class="bayRow">
+        <label class="field"><span data-ko="이번 산책에서 쓸 이름">Name for this walk</span>
+          <input id="nickname" autocomplete="off" maxlength="18" spellcheck="false" dir="auto">
+        </label>
+        <button class="smallOutline" id="chooseLook"><svg><use href="#hanger"/></svg><span data-ko="옷장">Wardrobe</span></button>
+      </div>
+      <div id="newVisit">
+        <label class="line"><span data-ko="초대 범위">Invitation</span><select id="linkMode"><option value="online" data-ko="인터넷으로 초대">Online link</option><option value="device" data-ko="이 브라우저의 다른 탭">Tabs on this browser</option></select></label>
+      </div>
+      <p class="note" id="privacy"></p>
+      <button id="startRoom" class="bayAction"></button>
+      <details id="pasteLink">
+        <summary data-ko="초대 링크가 있어요">I have an invitation</summary>
+        <label class="field"><span class="sr" data-ko="초대 링크">Invitation link</span><input type="text" id="visitLink" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="750" placeholder="https://…/#walk-…"></label>
+        <button id="followLink" class="smallOutline" data-ko="초대 열기">Open invitation</button>
+      </details>
+    </section>
+    <section id="connecting" hidden>
+      <p class="sailingMark"><svg><use href="#sunmark"/></svg></p>
+      <p id="waitingText" role="status"></p>
+      <button id="stopWaiting" class="smallOutline" data-ko="취소">Cancel</button>
+    </section>
+    <section id="gathered" hidden>
+      <div id="hostPanel">
+        <div class="bayRow">
+          <button class="bayAction" id="copyLink"></button>
+          <button class="smallOutline" id="toggleLock"></button>
+        </div>
+        <input id="selectLink" hidden readonly autocomplete="off" aria-label="Invitation link" data-aria-ko="초대 링크">
+        <div class="bayRow"><span class="note" id="invitationState"></span><button id="renew" class="bayText" data-ko="링크 바꾸기">New link</button></div>
+        <div id="knocks" aria-live="polite"></div>
+      </div>
+      <div id="roster"></div>
+      <label class="line"><span data-ko="목소리 전달 방식">Voice range</span>
+        <select id="voiceMode"><option value="room" data-ko="마을 어디서든">Whole village</option><option value="space" data-ko="방향과 거리 반영">Direction &amp; distance</option></select>
+      </label>
+      <p class="note" id="voiceDetail"></p>
+      <div class="bayRow">
+        <button id="toggleMic" aria-pressed="false" class="smallOutline"><svg><use href="#micOff"/></svg><span></span></button>
+        <button id="changeOutfit" class="smallOutline"><svg><use href="#hanger"/></svg><span data-ko="옷장">Wardrobe</span></button>
+      </div>
+      <p class="note" data-ko="G로 이 창을 열고 V로 내 마이크를 켜거나 꺼요. 가까운 친구에게 R로 손을 흔들어요.">G opens this panel. V turns your mic on or off. Press R to wave.</p>
+      <button id="toWalk" class="bayAction" data-ko="마을로 돌아가기">Back to the village</button>
+      <div id="exitChoice"><button class="bayText" id="leaveRoom"></button></div>
+    </section>
+    <p class="bayStatus" id="bayStatus" role="status"></p>
+  </div>
+</dialog>
+<dialog id="wardrobe" class="bay" aria-labelledby="lookTitle">
+  <div class="bayHeading">
+    <div><div class="kicker" data-ko="나의 산책자">My walker</div><h2 id="lookTitle" data-ko="산책 옷장">Wardrobe</h2></div>
+    <button class="circle" id="cancelLook" aria-label="Cancel" data-aria-ko="취소"><svg><use href="#close"/></svg></button>
+  </div>
+  <div class="tailor">
+    <div id="mirror">
+      <canvas id="doll" tabindex="0" aria-label="Drag or use arrow keys to turn, Home to reset" data-aria-ko="드래그 또는 좌우 방향키로 회전, Home으로 정면"></canvas>
+      <div id="spin"><button id="turnLeft" aria-label="Turn left" data-aria-ko="왼쪽 회전">↶</button><button id="zoomLook"></button><button id="turnRight" aria-label="Turn right" data-aria-ko="오른쪽 회전">↷</button></div>
+    </div>
+    <div class="tailorChoices">
+      <div class="bayRow"><label class="sr" for="preset" data-ko="차림 고르기">Outfit</label><select id="preset"></select>
+      <button id="shuffleLook" class="bayText" data-ko="새 조합">Shuffle</button></div>
+      <div id="swatches"></div>
+      <details id="lookDetails"><summary data-ko="차림 번호로 불러오기">Use an outfit code</summary>
+        <div class="bayRow"><input aria-label="Outfit code" data-aria-ko="차림 번호" id="lookCode" maxlength="16" autocomplete="off">
+        <button id="restoreLook" class="bayText" data-ko="불러오기">Load</button></div></details>
+      <p id="lookStatus" class="note" role="status"></p>
+      <button class="bayAction" id="keepLook"></button>
+    </div>
+  </div>
+</dialog>

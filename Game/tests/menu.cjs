@@ -30,6 +30,35 @@ run(async(page,shot)=>{
   await idle('title')
   await page.locator('#titleSettings').click()
   await idle('preferences')
+  // Short viewports scroll only the fields. Returning focus must reveal the
+  // language selector even if the previous visit ended at the bottom.
+  const viewport=page.viewportSize()
+  await page.setViewportSize({width:640,height:360})
+  const inPanel=id=>page.locator(id).evaluate(el=>{
+    const box=el.getBoundingClientRect(),panel=el.closest('main').getBoundingClientRect()
+    return document.activeElement===el&&box.top>=panel.top&&box.bottom<=panel.bottom
+  })
+  await page.locator('#showFps').focus()
+  assert(await inPanel('#showFps'))
+  await key('Escape')
+  await key('Enter')
+  assert(await inPanel('#language'),'Reopened settings must show the focused language field')
+  await page.setViewportSize(viewport)
+  const pace=page.locator('#pace')
+  await pace.focus()
+  for(const [k,label] of [['Home','0.9 m/s'],['End','2.8 m/s']]){
+    await key(k)
+    assert.equal(await pace.getAttribute('aria-valuetext'),label)
+    assert.equal(await page.locator('output[for=pace]').textContent(),label)
+  }
+  await page.locator('#sleeves').check()
+  await page.locator('#reduced').check()
+  assert(await page.locator('#motion').isDisabled()&&await page.locator('#sleeves').isDisabled())
+  assert.equal(await page.inputValue('#motion'),'0')
+  assert.equal(await page.isChecked('#sleeves'),false)
+  await page.locator('#reduced').uncheck()
+  assert.equal(await page.inputValue('#motion'),'70')
+  assert(await page.isChecked('#sleeves'))
   await key('Escape')
   assert.equal(await page.evaluate(()=>loopStats.issued),0)
   await page.evaluate(()=>{studio.prefs.drag=true})

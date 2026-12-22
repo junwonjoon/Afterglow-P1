@@ -383,7 +383,7 @@ function titleOptions(){
   $('menu').hidden=false
   menuPage('options')
   settingsValues()
-  $('language').focus({preventScroll:true})
+  $('language').focus()
 }
 function openMenu(){
   if(game.phase!=='walking')return
@@ -423,10 +423,18 @@ function resumeGame(apply=null,fromKey=false){
 const controls=[['soundFX','ambient','%'],['steps','steps','%'],['song','music','%'],['motion','motion','%'],['pace','speed',' m/s'],['sense','sensitivity','×']]
 function settingsValues(){
   for(const [id,k,suffix] of controls){
-    $(id).value=prefs[k]
-    document.querySelector('output[for="'+id+'"]').textContent=(suffix==='%'?prefs[k]:prefs[k].toFixed(1))+suffix
+    const input=$(id),output=document.querySelector('output[for="'+id+'"]')
+    // Display the effective setting without overwriting a saved preference.
+    input.value=id==='motion'&&prefs.reduced?0:prefs[k]
+    const value=input.valueAsNumber
+    const label=(suffix==='%'?value:value.toFixed(1))+suffix
+    if(output.textContent===label)continue
+    output.textContent=label
+    input.setAttribute('aria-valuetext',label)
+    input.style.setProperty('--level',100*(value-input.min)/(input.max-input.min)+'%')
   }
-  for(const id of ['reduced','drag','sleeves','showFps'])$(id).checked=prefs[id]
+  for(const id of ['reduced','drag','showFps'])$(id).checked=prefs[id]
+  $('sleeves').checked=prefs.sleeves&&!prefs.reduced
   $('sleeves').disabled=prefs.reduced
   $('hudMode').value=prefs.hudMode
   $('quality').value=prefs.quality

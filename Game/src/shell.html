@@ -89,27 +89,34 @@
    </section>
    <section id="options" hidden>
     <label class="line"><span data-ko="언어">Language</span><select id="language"><option value="en" lang="en">English</option><option value="ko" lang="ko">한국어</option></select></label>
-    <label class="line language"><span data-ko="마을 간판 언어">Village signs</span><select id="signs"><option value="ja" data-ko="일본어">Japanese</option><option value="en" data-ko="영어">English</option><option value="ko" data-ko="한국어">Korean</option></select></label>
+    <label class="line"><span data-ko="마을 간판 언어">Village signs</span><select id="signs"><option value="ja" data-ko="일본어">Japanese</option><option value="en" data-ko="영어">English</option><option value="ko" data-ko="한국어">Korean</option></select></label>
+
+    <h3><svg aria-hidden="true"><use href="#speaker"/></svg><span data-ko="소리">Sound</span></h3>
     <div class="tune"><label for="soundFX" data-ko="환경음">Ambience</label><output for="soundFX"></output><input id="soundFX" type="range" min="0" max="100"></div>
     <div class="tune"><label for="steps" data-ko="발소리">Footsteps</label><output for="steps"></output><input id="steps" type="range" min="0" max="100"></div>
     <div class="tune"><label for="song" data-ko="음악">Music</label><output for="song"></output><input id="song" type="range" min="0" max="100"></div>
-    <div class="tune"><label for="motion" data-ko="시점 움직임">Camera motion</label><output for="motion"></output><input id="motion" type="range" min="0" max="100"></div>
+
+    <h3><svg aria-hidden="true"><use href="#walk"/></svg><span data-ko="걷기와 시점">Walking &amp; camera</span></h3>
     <div class="tune"><label for="pace" data-ko="걷는 속도">Walking speed</label><output for="pace"></output><input id="pace" type="range" min=".9" max="2.8" step=".1"></div>
     <div class="tune"><label for="sense" data-ko="마우스 감도">Mouse sensitivity</label><output for="sense"></output><input id="sense" type="range" min=".3" max="2.5" step=".1"></div>
+    <div class="tune"><label for="motion" data-ko="시점 움직임">Camera motion</label><output for="motion"></output><input id="motion" type="range" min="0" max="100"></div>
+    <label class="line"><span data-ko="움직임 줄이기">Reduce motion</span><input type="checkbox" id="reduced" aria-controls="motion sleeves" aria-describedby="reducedHint"></label>
+    <span class="sr" id="reducedHint" data-ko="켜면 시점 흔들림이 멈추고 걸을 때 소매가 보이지 않아요.">Stops camera sway and hides your sleeves while walking.</span>
+    <label class="line"><span data-ko="걷는 동안 소매 보이기">Show sleeves while walking</span><input type="checkbox" id="sleeves"></label>
+    <label class="line"><span data-ko="마우스로 끌어 둘러보기">Drag to look around</span><input type="checkbox" id="drag"></label>
+
+    <h3><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></svg><span data-ko="화면">Display</span></h3>
     <label class="line"><span data-ko="그래픽 품질">Graphics</span><select id="quality"><option value="auto" data-ko="자동">Auto</option><option value="high" data-ko="높음">High</option><option value="eco" data-ko="저전력">Low power</option></select></label>
     <label class="line"><span data-ko="FPS 상한">FPS limit</span><select id="fpsLimit">
       <option value="0" data-ko="무제한">Unlimited</option>
       <option value="30">30 FPS</option><option value="60">60 FPS</option><option value="120">120 FPS</option>
     </select></label>
-    <label class="line"><span data-ko="FPS 표시">Show FPS</span><input type="checkbox" id="showFps"></label>
     <label class="line"><span data-ko="산책 정보">Walking HUD</span><select id="hudMode">
       <option value="brief" data-ko="잠깐 표시">Brief</option>
       <option value="always" data-ko="항상 표시">Always</option>
       <option value="off" data-ko="숨김">Hidden</option>
     </select></label>
-    <label class="line"><span data-ko="걷는 동안 소매 보이기">Show sleeves while walking</span><input type="checkbox" id="sleeves"></label>
-    <label class="line"><span data-ko="마우스로 끌어 둘러보기">Drag to look around</span><input type="checkbox" id="drag"></label>
-    <label class="line"><span data-ko="움직임 줄이기">Reduce motion</span><input type="checkbox" id="reduced"></label>
+    <label class="line"><span data-ko="FPS 표시">Show FPS</span><input type="checkbox" id="showFps"></label>
    </section>
    <section id="help" hidden>
      <dl>

@@ -1,12 +1,7 @@
-/* Wind off the bay. Keep the cover, room and wardrobe in the same light. */
-#together,#outfit,.smallOutline,.bayAction,#partyHUD button{display:inline-flex;align-items:center;justify-content:center;gap:9px}
-#together,.bayAction{background:var(--milk);color:#183452;text-shadow:none;font-weight:600}
-#together{font-size:clamp(15px,min(1.35vw,2.4vh),21px);border-radius:40px;min-height:48px;padding:14px 25px;box-shadow:0 5px 19px #071b3940}
-#together:hover,.bayAction:hover{background:#ffdfb3;color:#202942}
-#outfit{border:1px solid #fffcf442;backdrop-filter:blur(8px);border-radius:24px;font-size:14px;padding:0 16px}
-#start{font-size:clamp(15px,min(1.34vw,2.46vh),21px);gap:12px;letter-spacing:.02em;padding:10px 0}
-#start svg{width:24px}
-#again{flex-basis:100%;font-size:14px}
+/* Room and wardrobe */
+.smallOutline,.bayAction,#partyHUD button{display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.bayAction{background:var(--milk);color:#183452;text-shadow:none;font-weight:600}
+.bayAction:hover{background:#ffdfb3;color:#202942}
 #partyHUD,#seaNotice{position:fixed;z-index:2;box-shadow:0 3px 14px #0c1d3222;background:#0d233dd9;backdrop-filter:blur(12px);border:1px solid #e8eee644;border-radius:40px}
 #menu:not([hidden])~#partyHUD,#atlas:not([hidden])~#partyHUD{display:none}
 #partyHUD{right:82px;top:24px;display:flex;align-items:center}
@@ -75,15 +70,7 @@
 #swatches i{width:15px;height:15px;box-shadow:0 0 0 1px #eee5ca58;border-radius:50%;order:1}
 #keepLook{margin-top:12px}
 .bay button:focus-visible,.bay select:focus-visible,.bay input:focus-visible,#doll:focus-visible,.bay summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-@media(max-width:1050px){
-  #together{padding:12px 16px}
-  #start{font-size:15px}
-  .entrance{column-gap:16px}
-}
 @media(max-width:665px){
-  #coverTools{gap:6px}
-  #outfit,#titleSettings{padding:0 11px;font-size:13px;gap:5px}
-  #again{flex-basis:auto}
   .tailor{grid-template-columns:1fr}
   #mirror{height:233px}
   #partyHUD{top:auto;right:12px;bottom:14px}
@@ -105,7 +92,4 @@
 @media(max-height:570px){
   #harbor{display:none}
   .bayHeading{margin-bottom:7px}
-  #together,#start{min-height:40px;font-size:14px;padding:9px 12px}
-  .entrance{flex-direction:row;gap:6px}
-  #coverTools{top:12px}
 }

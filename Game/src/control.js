@@ -318,7 +318,10 @@ function startLabel(){
 function updateTitle(){
   fadeTitle?.cancel();fadeTitle=null
   titleView()
-  $('startText').textContent=tr(startLabel())
+  const action=startLabel()
+  const symbol={resumeRide:'trainMark',returnBoat:'boatMark',resumeSwim:'swimMark'}[action]||'walk'
+  $('startText').textContent=tr(action)
+  $('start').querySelector('use').setAttribute('href','#'+symbol)
   $('title').inert=false
   $('coverTools').hidden=false
   $('again').hidden=!game.memory&&!game.trip&&!game.voyage

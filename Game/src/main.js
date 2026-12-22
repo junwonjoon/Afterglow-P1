@@ -57,12 +57,13 @@ function fail(error){
   console.error(error)
   $('status').textContent=error.message||String(error)
   $('status').hidden=false
-  for(const id of ['atlas','hud','menu'])$(id).hidden=true
+  for(const id of ['atlas','hud','menu','coverTools','together','start','again'])$(id).hidden=true
+  for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
   audio?.pause()
+  fadeTitle?.cancel();fadeTitle=null
+  $('title').classList.remove('returning')
   $('title').inert=false;$('title').hidden=false
-  $('coverTools').hidden=true
-  $('start').hidden=true
-  $('again').hidden=true
   $('retry').hidden=false
+  $('retry').focus()
   game.phase='error'
 }

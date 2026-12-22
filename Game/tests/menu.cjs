@@ -28,6 +28,26 @@ run(async(page,shot)=>{
     assert.deepEqual(await check(),state)
   }
   await idle('title')
+  // The title has two entry points and three tools. All five must remain
+  // reachable even in a short window or with the keyboard alone.
+  const initial=page.viewportSize()
+  for(const [width,height] of [[320,568],[568,320],[1024,600]]){
+    await page.setViewportSize({width,height})
+    const buttons=await page.locator('#title button:visible').evaluateAll(list=>list.map(b=>{
+      const {x,y,width:w,height:h}=b.getBoundingClientRect()
+      const top=document.elementFromPoint(x+w/2,y+h/2)
+      return [b.id,w>=44&&h>=44&&x>=0&&y>=0&&x+w<=innerWidth&&y+h<=innerHeight&&b.contains(top)]
+    }))
+    assert.deepEqual(buttons,[['together',true],['start',true],['outfit',true],['titleSettings',true],['mute',true]],width+'px title')
+  }
+  await page.setViewportSize(initial)
+  await page.locator('#together').focus()
+  await key('Enter')
+  await page.locator('#social').waitFor()
+  await key('Escape')
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'together')
+  await key('Tab')
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'start')
   await page.locator('#titleSettings').click()
   await idle('preferences')
   // Short viewports scroll only the fields. Returning focus must reveal the

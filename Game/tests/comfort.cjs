@@ -75,6 +75,7 @@ run(async(page,shot)=>{
     await page.locator('#retry').waitFor()
     assert(await page.locator('#atlas').isHidden())
     assert(await page.locator('#status').isVisible())
+    assert.deepEqual(await page.locator('#title button:visible').evaluateAll(list=>list.map(b=>b.id)),['retry'])
     await page.locator('#retry').click()
     await page.locator('#start').waitFor()
     assert.equal((await g()).phase,'title')

@@ -69,6 +69,9 @@ async function check(){
     await p.click('#cancelLook')
     await open('#walk-incomplete')
     await p.locator('#seaNotice').waitFor()
+    assert(await p.locator('#seaNotice').evaluate(notice=>
+      notice.getBoundingClientRect().top>document.getElementById('coverTools').getBoundingClientRect().bottom
+    ),'An incomplete invitation must not cover the title controls')
     assert.equal(await p.evaluate(()=>location.hash||document.querySelector('#social').open),false)
     await p.click('#together')
     assert.equal(await p.locator('#roomTitle').textContent(),'함께 걷기')

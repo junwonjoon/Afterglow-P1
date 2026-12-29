@@ -321,7 +321,7 @@ function walking(dt){
   const u=key('KeyD')-key('KeyA'),v=key('KeyW')-key('KeyS')
   if(game.sailing){sailing(dt,v,u);return}
   if(g.crossing){climbLanding(dt);return}
-  const wants=(u!==0||v!==0)&&!game.seat&&!game.ride?.sitting&&!game.ride?.adjust
+  const wants=(u!==0||v!==0)&&!game.party?.play?.locked&&!game.seat&&!game.ride?.sitting&&!game.ride?.adjust
   const s=sin(eye.yaw),c=cos(eye.yaw)
   if(!game.ride&&!g.platform)g.sole=game.seat?eye.foot:supportAt(eye.x,eye.z,eye.foot)
   // Substep steep slopes and airborne travel even in the 30 Hz mode.
@@ -381,6 +381,10 @@ function walking(dt){
     if(g.brush>.01)audio?.rustle(g.brush,speed,touch.side)
   }else g.brush=0
   if(game.ride)return // headMotion follows the train after it advances
-  eye.lift=lerp(eye.lift,game.seat?1.14:1.6,prefs.reduced?1:1-exp(-9*dt))
+  const a=seatShift
+  if(a&&!prefs.reduced){
+    const t=(game.age-a.at)/a.duration
+    eye.lift=lerp(a.lift,game.seat?1.14:1.6,game.seat?step(.18,1,t):step(0,.81,t))
+  }else eye.lift=lerp(eye.lift,game.seat?1.14:1.6,prefs.reduced?1:1-exp(-9*dt))
   headMotion(dt)
 }

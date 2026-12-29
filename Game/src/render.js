@@ -56,11 +56,11 @@ function celestial(t){
   return light
 }
 function camera(){
-  const g=gait,pat=patPose(),yaw=eye.yaw+(pat?.yaw||0),pitch=eye.pitch+g.pitch+(pat?.pitch||0)
+  const g=gait,from=seatView(),pat=patPose(),yaw=from.yaw+(pat?.yaw||0),pitch=from.pitch+g.pitch+(pat?.pitch||0)
   const c=cos(yaw),s=sin(yaw),a=cos(pitch),b=sin(pitch)
   const r=cos(g.roll),q=sin(g.roll)
   const ratio=canvas.width/canvas.height,hy=clamp(.476*max(1,1.47/ratio),.43,.88)*(1+g.widen)
-  const position=[eye.x+c*g.across+s*g.forward+(pat?.dx||0),eye.y-(pat?.drop||0),eye.z-s*g.across+c*g.forward+(pat?.dz||0)]
+  const position=[from.x+c*g.across+s*g.forward+(pat?.dx||0),eye.y-(pat?.drop||0),from.z-s*g.across+c*g.forward+(pat?.dz||0)]
   const view={eye:position,pat,fw:[s*a,b,c*a],
     rightV:[r*c-q*s*b,q*a,-r*s-q*c*b],upV:[-r*s*b-q*c,r*a,-r*c*b+q*s],
     lens:[hy*ratio,hy]}
@@ -420,12 +420,14 @@ function setupRenderer(images){
     buildInto(living,()=>{
       drawLife(view,light)
       game.party?.world.draw(view)
+      game.party?.play.draw()
       drizzle(view)
       if(game.fishing)fishingScene(view)
       else if(!photo&&gait.swimming)swimArms()
       else if(!game.ride)quietScene()
       living.glassStart=living.size
       roomGlass(view)
+      teaSteam(view)
     })
     if(living.size)createMesh(living,true)
     if(reflected){

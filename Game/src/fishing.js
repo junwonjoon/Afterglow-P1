@@ -85,8 +85,8 @@ function fishingRig(r){
   const ease=cast?step(0,.22,t):1
   const lift=(prefs.reduced?.36:1)*(back+.54*sin(reel*PI))
   const lower=step(.68,1,reel)
-  const handsY=r.boat?eye.y+.052:3.64
-  const hand=at(.298+.35*land,handsY-.392+.089*lift-.28*land-.26*(1-ease)+breeze*.004,.565-.088*lift)
+  const handsY=r.handsY??(r.boat?eye.y+.052:3.64)
+  const hand=at(.298+(r.handsY?.095:.35)*land,handsY-.392+.089*lift-.28*land-.26*(1-ease)+breeze*.004,.565-.088*lift-(r.handsY?.14:0))
   const bend=.087+.09*twitch+.39*sin(reel*PI)
   const slope=.043+.79*lift-.048*twitch+.009*breeze-(r.boat?.114:.215)*lower
   const along=norm(sub(at(.565+.62*land+2.26*lower,slope*2.16,2.16-1.05*lower),at(0,0,0)))
@@ -165,27 +165,30 @@ function fishingRod(r,rig){
   const {rod,hand,along}=rig
   const brass=0xf2bc65,blue=0x263b4a
   pose(...hand,atan2(along[0],along[2]),()=>{
-    const wrist=[.044,-.021,-.041]
-    sleeve([.293,-.292,-.318],wrist,[.35,-.39,-.362])
-    oval(...wrist,.031,.031,.032,0xf9b996,12,8)
     tube([0,0,-.262],[0,0,.156],.0215,0xcd8744,12,.0162)
     for(const z of [-.238,-.212,-.144,.069,.144])cylBand(z,.023,.013,blue)
     function cylBand(z,r,w,color){
       tube([0,0,z-w/2],[0,0,z+w/2],r,color,12)
     }
     for(const z of [-.222,.086,.129])cylBand(z,.0201,.007,brass)
-    // Fingers close around the cork. The thumb rests above the grip.
-    oval(.026,-.009,-.006,.036,.038,.064,0xffbf98,12,8)
-    for(let i=0;i<4;i++){
-      const z=.035-.024*i,w=.0129-i*.0006
-      const a=[.024,-.022,z-.009],b=[-.015,-.027,z],c=[-.023,.001,z+.001]
-      tube(a,b,w,0xf9b18b,9,w*.98);oval(...b,w,w,w,0xf5aa87)
-      tube(b,c,w*.98,0xffbc96,9,w*.91);oval(...c,w,.014,w*.92,0xffc19d)
+    if(!r.handsY)grip()
+    function grip(){
+      const wrist=[.044,-.021,-.041]
+      sleeve([.293,-.292,-.318],wrist,[.35,-.39,-.362])
+      oval(...wrist,.031,.031,.032,0xf9b996,12,8)
+      // Fingers close around the cork. The thumb rests above the grip.
+      oval(.026,-.009,-.006,.036,.038,.064,0xffbf98,12,8)
+      for(let i=0;i<4;i++){
+        const z=.035-.024*i,w=.0129-i*.0006
+        const a=[.024,-.022,z-.009],b=[-.015,-.027,z],c=[-.023,.001,z+.001]
+        tube(a,b,w,0xf9b18b,9,w*.98);oval(...b,w,w,w,0xf5aa87)
+        tube(b,c,w*.98,0xffbc96,9,w*.91);oval(...c,w,.014,w*.92,0xffc19d)
+      }
+      pose(.008,.021,.019,-.26,()=>{
+        oval(0,0,0,.016,.015,.057,0xffc5a2,13,8)
+        oval(0,.013,.033,.009,.0026,.016,0xffdcc6)
+      },.026)
     }
-    pose(.008,.021,.019,-.26,()=>{
-      oval(0,0,0,.016,.015,.057,0xffc5a2,13,8)
-      oval(0,.013,.033,.009,.0026,.016,0xffdcc6)
-    },.026)
     // Small spinning reel below the foregrip.
     box(0,-.036,.101,.014,.063,.025,blue)
     oval(0,-.077,.094,.037,.036,.048,blue)
@@ -293,10 +296,7 @@ function littleFish(r,rig){
     }
   },.13*rig.hold,roll)
 }
-function fishingScene(view){
-  const r=game.fishing
-  if(!r)return
-  const rig=fishingRig(r)
+function fishingScene(view,r=game.fishing,rig=fishingRig(r)){
   if(rig.land<1){
     fishingRod(r,rig)
     if(hypot(...sub(rig.tip,rig.float))>.075){
@@ -305,7 +305,7 @@ function fishingScene(view){
     }
   }
   if(rig.fish){
-    if(rig.hold>0){
+    if(rig.hold>0&&!r.handsY){
       pose(...rig.palm,r.yaw,()=>{
         const wrist=[-.011,(r.species==='bream'?-.074:-.059)-(1-rig.hold)*.37,-.073]
         sleeve([-.26,-.315,-.419],wrist)

@@ -31,7 +31,7 @@ run(async page=>{
   await page.check('#drag')
   await slider('song',0)
   await slider('steps',0)
-  await slider('soundFX',1)
+  assert.equal(await page.locator('#soundFX').inputValue(),'50')
   await click('#resume')
   await click('#start')
   await page.evaluate(()=>{
@@ -41,6 +41,8 @@ run(async page=>{
     window.outputMeter=a
   })
   await active('Initial ambience')
+  await page.waitForFunction(()=>Math.abs(studio.soundMix().effects.gain.value-.12)<.001)
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('afterglow.p1.walk.v1')).mixVersion),2)
   await key('Escape')
   await click('[data-tab=help]')
   await click('#backHome')

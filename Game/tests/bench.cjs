@@ -23,5 +23,20 @@ check(`
     }
   }
   assert.equal(n,68)
+  {
+    setTeaTable()
+    const b=seats.find(b=>b.id==='tea-window'),places=benchSlots(b)
+    assert.equal(places.length,4)
+    for(const p of places){
+      assert(hasClearance(...p.exit,b.y+.08,BODY),'stool exit '+places.indexOf(p))
+      assert.equal(roomAt(...p.exit,b.y)?.id,b.id)
+      assert.equal(platformAt(p.x,p.z,b.y+1,b.y).ob?.tag,'tea stool')
+      for(const q of places)if(q!==p){
+        assert(dist(p.x,p.z,q.x,q.z)>.75)
+        assert(dist(...p.exit,...q.exit)>.54)
+      }
+    }
+    assert.equal(places.filter(p=>cos(b.yaw-p.yaw)>.98).length,2)
+  }
   console.log('All '+n+' bench places have non-overlapping, walkable exits')
 `)

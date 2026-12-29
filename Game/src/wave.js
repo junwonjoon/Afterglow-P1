@@ -112,14 +112,15 @@ function beginPat(a){
   wavedAt=-10
   const d=near(a.x,a.z),drop=prefs.reduced?0:clamp(eye.y-a.y-1.16,0,.46)
   const facing=atan2(a.x-eye.x,a.z-eye.z),lean=prefs.reduced?0:clamp(d-.94,0,.47)
-  pat={target:a,seat:game.seat,x:eye.x,z:eye.z,drop,dx:lean*sin(facing),dz:lean*cos(facing),
+  // A cat's last visit can change in a snapshot while this hand is moving.
+  pat={target:a,at:game.age,seat:game.seat,x:eye.x,z:eye.z,drop,dx:lean*sin(facing),dz:lean*cos(facing),
     yaw:prefs.reduced?0:wrap(facing+.08-eye.yaw),
     pitch:prefs.reduced?0:clamp(atan2(a.y+.435-eye.y+drop,d-lean),-1.42,.71)-eye.pitch}
 }
 function patPose(){
   if(!pat)return null
-  const t=game.age-pat.target.petAt
-  if(t<0||t>=3.1||game.phase!=='walking'||game.seat!==pat.seat||dist(eye.x,eye.z,pat.x,pat.z)>.87)return pat=null
+  const t=game.age-pat.at
+  if(t<-.12||t>=3.1||game.phase!=='walking'||game.seat!==pat.seat||dist(eye.x,eye.z,pat.x,pat.z)>.87)return pat=null
   if((gait.air||eye.moving)&&pat.end==null)pat.end=t
   const fade=pat.end==null?1:step(.24,0,t-pat.end)
   if(!fade)return pat=null

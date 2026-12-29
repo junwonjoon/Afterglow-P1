@@ -78,6 +78,11 @@ check(String.raw`
     pet.act()
     assert.equal(pat.target,a)
     assert(a.petAt===game.age)
+    // A delayed snapshot can still describe the cat before the visit.
+    const started=a.petAt
+    game.age+=.85;a.petAt-=8
+    assert.equal(patPose()?.reach,1,'a cat update interrupted the visitor’s hand')
+    a.petAt=started
     assert(game.friends.includes(a.id))
     stand()
   }

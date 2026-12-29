@@ -28,9 +28,9 @@ async function init(){
   $('together').hidden=false
   if(location.hash==='#studio'){
     window.studio={closet,benchSlots,game,eye,signCanvas,soundPath,gullPosition,brushes,brushing,platformAt,pod,beginSeaWatch,seaWindow,leapPosition,startLeap,approaches,laneValue,soundState:()=>audio?.live,soundMix:()=>audio?.channels,cardAudio:()=>audio?.cardStream(),gait,camera,surfaceAt,treadAt,stairCells,supportAt,footprints,footWater,settleStride,jump,prefs,perf,fields,canvas,seats,houses,poles,cables,lights,obstacles,routes,places,renderer,gl,
-      skiff,BERTHS,hullClear,castAfloat,dockApproach,boatLevel,visitorRooms,roomAt,updateRooms,actors,advance,held,TRAIN_PERIOD,FIRST_STOP,trainJourney,platformWait,trainSeat,onTrainLane,trackFloor,trackZ,NOSE,TRAIN_STOP,railLevel,followCarriage,openDoors,onSill,carDoors,uphill,downhill,
+      skiff,BERTHS,Mesh,buildInto,transit,SKIFF_ID,HELM_Z,hullClear,castAfloat,dockApproach,boatLevel,visitorRooms,roomAt,updateRooms,actors,advance,held,TRAIN_PERIOD,FIRST_STOP,trainJourney,platformWait,trainSeat,onTrainLane,trackFloor,trackZ,NOSE,TRAIN_STOP,railLevel,followCarriage,openDoors,onSill,carDoors,uphill,downhill,
       pastimes,stonePosition,castLine,cancelFishing,fishingRig,fishRing,updateFishing,move,interaction,refreshHud,stand,sit,openMenu,resumeGame,remember,updateLife,resolve,hasClearance,heightAt,canWalk,roadDist,resize,readyIn:wallClock()-start,
-      weather,selectWeather,villageScenes,swallowFlight,advanceWeather,rainFloor,camp,stillness,beginStillness,waterAt,shell,
+      tea:()=>teaVisit,sipping,shrineBell,localizePage,weather,selectWeather,villageScenes,swallowFlight,advanceWeather,rainFloor,camp,stillness,beginStillness,waterAt,shell,
       photo(x,z,yaw,pitch=-7,t=960,h=1.6,y){
         game.clock=t
         Object.assign(eye,{x,z,yaw:yaw*RAD,pitch:pitch*RAD,y:y??(heightAt(x,z)+h)})

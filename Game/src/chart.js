@@ -59,7 +59,10 @@ function paintMap(){
   }
   // Names are on the folded chart only. Stagger nearby labels so a group
   // sharing one bench can still find everyone without obscuring the compass.
-  const friends=game.party?.live?[...game.party.visitors.values()].filter(p=>p.id!==game.party.myId&&p.point):[]
+  const party=game.party,match=party?.play?.state
+  const hiding=match?.at&&match.mode==='hide'
+  const friends=party?.live&&!party.play.quiet?[...party.visitors.values()].filter(p=>
+    p.id!==party.myId&&p.point&&!(hiding&&match.players.includes(p.id))):[]
   const lettering=[]
   function markFriends(X,Z,u,v){
     if(!friends.length)return

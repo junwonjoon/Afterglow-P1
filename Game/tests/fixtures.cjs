@@ -45,6 +45,15 @@ const byKind={}
 for(const {kind,points} of footings){
   byKind[kind]=(byKind[kind]||0)+1
   const [mx,,mz]=mix(points[0],points.at(-1),.5)
+  if(kind==='lamp foot'||kind==='stone lamp'){
+    const radius=kind==='stone lamp'?.33:.149
+    const [x,,z]=mix(points[0],points[points.length/2],.5)
+    for(const wall of obstacles)if(wall.tag==='rail'||wall.tag==='garden wall'){
+      const a=x-wall.x,b=z-wall.z
+      assert(!overlapsFoot(wall,a*wall.c-b*wall.s,a*wall.s+b*wall.c,radius),
+        'lamp base crosses '+wall.tag+' at '+[x,z])
+    }
+  }
   // The bridge edge posts join the girder at their centres. Part of
   // the rim projects beyond the edge of the deck.
   const deck=kind==='fence'&&isDeck(mx,mz)

@@ -1,6 +1,28 @@
 // No real audio context is needed to test source placement, attenuation
 // or the vibration loop. senses and atmosphere test browser audio separately.
 const {check}=require('./layout.cjs')
+check(`
+  {
+    globalThis.matchMedia=()=>({matches:false})
+    let stored
+    globalThis.localStorage={getItem:()=>stored,setItem:(_,data)=>stored=data}
+    game.ready=true
+    assert.equal(prefs.ambient,50)
+    for(const [old,expected] of [[0,0],[3,15],[10,50],[68,50],[100,100]]){
+      stored=JSON.stringify({prefs:{ambient:old,steps:17,music:24}})
+      loadStay()
+      assert.equal(prefs.ambient,expected)
+      assert.equal(prefs.steps,17)
+      assert.equal(prefs.music,24)
+      remember()
+      assert.equal(JSON.parse(stored).mixVersion,2)
+      loadStay()
+      assert.equal(prefs.ambient,expected,'do not migrate twice')
+    }
+    prefs.ambient=10;remember();loadStay()
+    assert.equal(prefs.ambient,10)
+  }
+`,false)
 check(String.raw`
 {
   const coast=shoreVoices()

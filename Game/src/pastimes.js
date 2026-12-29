@@ -53,16 +53,20 @@ function skimAction(){
     if(boatContact(u,v)<.38||k>=5&&heightAt(u,v)>-.06)return null
   }
   return {id:'skip',label:tr('skipStone'),act(){
-    const n=3+floor(3*hash(floor(game.tide*21),62)),hops=[]
-    let t=WINDUP,d=0,speed=9.6
-    for(let i=0;i<n;i++){
-      const flight=i===0?.563:.482*pow(.794,i-1)
-      hops.push({start:t,end:t+flight,d,speed,flight})
-      t+=flight;d+=flight*speed;speed*=.84
-    }
+    const n=3+floor(3*hash(floor(game.tide*21),62))
     const drop=.163-.48*clamp(tan(eye.pitch),-.71,0)
-    pastimes.skip={x,z,y:eye.y-drop,yaw:eye.yaw,s,c,t:0,hops,next:0}
+    pastimes.skip=makeSkip(x,eye.y-drop,z,eye.yaw,n)
   }}
+}
+function makeSkip(x,y,z,yaw,n){
+  const hops=[]
+  let t=WINDUP,d=0,speed=9.6
+  for(let i=0;i<n;i++){
+    const flight=i===0?.563:.482*pow(.794,i-1)
+    hops.push({start:t,end:t+flight,d,speed,flight})
+    t+=flight;d+=flight*speed;speed*=.84
+  }
+  return {x,y,z,yaw,s:sin(yaw),c:cos(yaw),t:0,hops,next:0}
 }
 function pastimeAction(){
   if(game.seat||game.fishing||game.sailing||game.ride||gait.air||gait.swimming||gait.crossing)return null
@@ -75,8 +79,7 @@ function pastimeAction(){
   }
   return skimAction()
 }
-function stonePosition(){
-  const a=pastimes.skip
+function stonePosition(a=pastimes.skip){
   if(!a||a.t<WINDUP)return null
   const hop=a.hops[a.next]
   if(!hop)return null
@@ -108,6 +111,9 @@ function updatePastimes(dt){
     pastimes.skip=null
     return
   }
+  if(!advanceSkip(a,dt))pastimes.skip=null
+}
+function advanceSkip(a,dt){
   a.t+=dt
   while(a.next<a.hops.length&&a.t>=a.hops[a.next].end){
     const hop=a.hops[a.next],d=hop.d+hop.speed*hop.flight
@@ -119,7 +125,7 @@ function updatePastimes(dt){
     }
     a.next++
   }
-  if(a.next===a.hops.length)pastimes.skip=null
+  return a.next<a.hops.length
 }
 
 // A carved harbour, small enough to sit on the lookout railing. The
@@ -211,10 +217,10 @@ function flatStones(){
     }
   }
 }
-function skippingStone(){
-  const p=stonePosition()
+function skippingStone(a=pastimes.skip){
+  const p=stonePosition(a)
   if(!p)return
-  pose(...p,pastimes.skip.t*18,()=>{
+  pose(...p,a.t*18,()=>{
     oval(0,0,0,.042,.012,.033,0x9cb8b8,10,5)
   },.21,.07)
 }

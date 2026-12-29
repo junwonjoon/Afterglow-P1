@@ -62,7 +62,7 @@ run(async(page,shot,dir)=>{
   assert(!opening(notes),'opening chime replayed on first unmute')
   assert.equal(await page.evaluate(()=>cues.length),0,'chime scheduled while enabling sound')
   await page.click('#resume')
-  await page.evaluate(()=>{studio.prefs.ambient=68})
+  await page.evaluate(()=>{studio.prefs.ambient=50})
   const inspect=(name,data)=>{
     const row={name,...analyse(data)}
     sample(dir,name.replaceAll(' ','-'),data,rate)
@@ -94,7 +94,7 @@ run(async(page,shot,dir)=>{
   const muted=inspect('sketch ambience disabled',(await capture(530,()=>page.keyboard.press('e'))).out)
   if(muted.peak>.00004)faults.push('page sounds despite muted effects')
   await page.evaluate(()=>{
-    studio.prefs.ambient=68;studio.prefs.steps=0;studio.soundMix().fx.gain.value=1
+    studio.prefs.ambient=50;studio.prefs.steps=0;studio.soundMix().fx.gain.value=1
     studio.selectWeather('clear',true)
   })
   for(const hill of [false,true])for(const turn of [-1,1]){
@@ -133,7 +133,7 @@ run(async(page,shot,dir)=>{
   await page.waitForFunction(()=>!studio.actors.train.stopped)
   await page.evaluate(()=>{studio.game.age=studio.FIRST_STOP+studio.uphill.seconds+.03})
   await page.waitForFunction(()=>studio.actors.train.doors>.99)
-  await page.evaluate(()=>{studio.prefs.ambient=68})
+  await page.evaluate(()=>{studio.prefs.ambient=50})
   const {out}=await capture(950)
   const restored=inspect('restored during stop',out)
   if(restored.rms<.0003)faults.push('ambient restoration')

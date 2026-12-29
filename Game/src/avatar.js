@@ -1,13 +1,19 @@
 // Mesh builder shared by the wardrobe and the other walkers in the village.
 // All looks share the same eye, hip, hand and sole positions. Local adapters
 // use the village's own geometry, skin expression, jacket and limb routines.
-function dressWalker(look,direction=0,greet=0,sway=0,blink=false,far=false,seated=0,stride=0,pitch=0,air=false,angling=false){
+function dressWalker(look,direction=0,greet=0,sway=0,blink=false,far=false,
+    {fold=0,lift=0,stride=0,pitch=0,headTurn=0,jump=0,land=0,rig,sip,pet,stroke,toss,grips}={}){
   const [skinID,hairShape,hairID,glasses,hat,jacket,coatID,lower,pantsID,shoes,bag]=look
   const color=(field,n)=>walkLooks.fields[field][2][n]
   const skin=color(0,skinID),hair=color(2,hairID),coat=color(6,coatID),pants=color(8,pantsID)
   const milk=0xffefd1,blue=0x243957,trim=coatID===6||coatID===5?blue:milk
   const leather=0x834d38,brass=0xffcd72,shoe=[0x724437,0xf7ebd4,0xbf4a3e,0x365657][shoes]
-  const hip=seated?seated+.094:.77+.024*abs(stride),w=.213
+  const bend=pet?.reach||0,kneel=bend*(1-fold)
+  const hip=lerp(.77+.024*abs(stride),lift+.094,fold)-.205*kneel-.069*land,w=.213
+  const local=point=>{
+    const p=sub(point,origin)
+    return [dot(p,xAxis),dot(p,yAxis),dot(p,zAxis)]
+  }
   function head(){
     const job=['post','artist','flowers',hat>0&&hat<4?'artist':'reader','artist'][hairShape]
     residentHead({job,hair,top:trim},skin,far,blink)
@@ -71,8 +77,10 @@ function dressWalker(look,direction=0,greet=0,sway=0,blink=false,far=false,seate
   }
   pose(0,0,0,direction,()=>{
     for(const s of sides){
-      const step=stride*s,up=seated?0:air?(s>0?.163:.058):max(0,step)*.077
-      const foot=[s*.116,.098+up,seated?.432:.038*s+.245*step],knee=[s*.111,seated?hip:.394+up,.041+.017*s+(seated?.348:.095*step)]
+      const step=stride*s,up=max(0,step)*.077+jump*(s>0?.172:.101)
+      const foot=[s*.116,.098+up,lerp(.038*s+.245*step,.432,fold)+s*.187*jump]
+      const knee=[s*.111,lerp(.394+.58*up,hip,fold)-.066*kneel-.032*land,
+        .041+.017*s+lerp(.095*step,.348,fold)+.225*kneel+.113*land+jump*(s>0?.222:.041)]
       const shorts=lower===1,cuff=lower===3
       tube(foot,knee,cuff||shorts?.063:.082,cuff||shorts?skin:pants,10,cuff?.071:.084)
       tube(knee,[s*.111,hip,0],.092,pants,10,.111)
@@ -90,7 +98,7 @@ function dressWalker(look,direction=0,greet=0,sway=0,blink=false,far=false,seate
       if(shoes===3)cyl(x,.199+up,z,.091,.222,shoe,10,.097)
       else if(!far&&shoes!==0)for(const j of [0,1])box(x,.144+up-.01*j,z+.051+j*.03,.089,.009,.014,shoes===2?milk:0xd5b496)
     }
-    if(lower===2&&seated){
+    if(lower===2&&fold>.5){
       oval(0,hip,.184,.235,.113,.302,pants,14,7)
       cyl(0,hip-.101,.397,.218,.278,pants,16,.19)
     }else if(lower===2){
@@ -133,15 +141,49 @@ function dressWalker(look,direction=0,greet=0,sway=0,blink=false,far=false,seate
         gear()
       }
       for(const s of sides){
-        const rise=s>0?greet:0
+        const rise=s>0&&!sip?.reach?greet:0
         const shoulder=[s*.17,.469,0]
-        const elbow=[s*(.266+.12*rise),.216+.192*rise,.064+.12*rise]
-        const hand=[s*(.29+.094*rise+.061*sway*rise),.016+.639*rise,.131+.173*rise]
+        let elbow=mix([s*lerp(.266,.231,fold),.216,lerp(.064-s*stride*.122,.139,fold)],[s*.386,.408,.184],rise)
+        let hand=mix([s*lerp(.29,.154,fold),lerp(.016+.08*abs(stride),.112,fold),lerp(.131-s*stride*.244,.321,fold)],
+          [s*(.384+.061*sway),.655,.304],rise)
         if(!rise){
-          if(seated){elbow[0]=s*.231;elbow[2]=.139;hand[0]=s*.154;hand[1]=.112;hand[2]=.321}
-          else{elbow[2]-=s*stride*.122;hand[2]-=s*stride*.244;hand[1]+=.08*abs(stride)}
-          if(air){hand[0]+=s*.157;hand[1]+=.126}
-          if(angling){hand[0]=.223;hand[2]=.30;hand[1]=.226}
+          hand[0]+=s*.105*jump
+          hand[1]+=.173*jump
+          hand[2]-=s*.19*jump
+          elbow[2]-=s*.103*jump
+          if(rig){
+            const hold=local(rig.hand),palm=local(rig.palm)
+            palm[1]-=.068
+            hand=s>0?hold:mix(add(hold,[-.14,-.081,.038]),palm,rig.hold)
+            elbow=add(mix(shoulder,hand,.54),[s*.068,-.146,-.076])
+          }else if(grips){
+            hand=local(grips[s>0?1:0])
+            elbow=add(mix(shoulder,hand,.5),[s*.074,-.094,-.043])
+          }else if(stroke){
+            const out=(.5-.5*cos(stroke.angle-1.14))*stroke.weight
+            const reach=(.5-.5*cos(stroke.angle+.96))*stroke.weight
+            hand=[s*(.13+.282*out),.539-.144*out-.18*(1-stroke.weight),.207+.363*reach]
+            elbow=[s*(.26+.159*out),hand[1]-.122,hand[2]-.24]
+          }else if(toss<WINDUP+.38&&s>0){
+            const wind=step(0,.205,toss)*step(WINDUP+.354,WINDUP,toss)
+            const fling=step(.213,WINDUP,toss)
+            hand=mix(hand,[.41-.46*fling,.46+.07*fling,-.15+.74*fling],wind)
+            elbow=mix(elbow,[.42,.31,-.167+.49*fling],wind)
+            if(toss<WINDUP)oval(...add(hand,[0,.052,0]),.052,.017,.039,0x9cb8b8,10,5)
+          }else if(pet&&s>0){
+            const a=pet.cat,t=cos(TAU*2*clamp((pet.t-.64)/1.61))
+            const target=local([a.x+.143*sin(a.yaw),a.y+.688+.022*t,a.z+.143*cos(a.yaw)])
+            const delta=sub(target,shoulder)
+            hand=mix(hand,add(shoulder,mul(delta,min(1,.74/max(.001,hypot(...delta))))),bend)
+            elbow=mix(elbow,add(mix(shoulder,hand,.51),[.072,-.103,0]),bend)
+          }
+          if(sip?.reach){
+            hand[0]=lerp(hand[0],s*.105,sip.reach)
+            hand[1]=lerp(hand[1],sip.y+.126-hip,sip.reach)
+            hand[2]=lerp(hand[2],sip.z,sip.reach)
+            elbow[1]+=(.101*sip.lift-.056)*sip.reach
+            elbow[2]+=(.224-.105*sip.lift)*sip.reach
+          }
         }
         const long=jacket===0||jacket===3
         if(long)residentArm(shoulder,elbow,hand,coat,skin,true)
@@ -167,7 +209,7 @@ function dressWalker(look,direction=0,greet=0,sway=0,blink=false,far=false,seate
           tube([hand[0]-.024,hand[1],hand[2]],[hand[0]-.093,hand[1]+.047,hand[2]],.019,skin,8,.016)
         }
       }
-      pose(0,.735,.051,-.075*greet,head,-.028*greet-pitch,.07*greet)
-    })
+      pose(0,.735,.051,headTurn*(1-bend)-.075*greet,head,-.028*greet-pitch-.124*(sip?.tilt||0)-.237*bend,.07*greet)
+    },.821*bend+.072*jump+.119*land+(grips?.151:0))
   })
 }

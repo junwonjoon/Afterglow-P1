@@ -45,7 +45,7 @@ const places=DATA.roads.map(([p],i)=>({id:i,x:p[0],z:p[1],get name(){return tr('
 const seats=[], houses=[], lights=[], obstacles=[], poles=[], cables=[], bells=[], footprints=[]
 const sides=[-1,1]
 const game={phase:'loading',ready:false,hidden:document.hidden,clock:960,fixed:false,preview:null,tide:Math.random()*79,age:0,visited:false,familiar:false,known:false,friends:[],seat:null,memory:null,ride:null,trip:null,sailing:false,voyage:null,fishing:null,hud:true,place:-1}
-const prefs={language:'en',signs:'ja',weather:'auto',cup:0,flowers:0,speed:1.4,sensitivity:1,ambient:68,steps:66,music:23,motion:70,reduced:false,quality:'auto',fpsLimit:0,showFps:false,drag:false,hudMode:'brief',sleeves:false}
+const prefs={language:'en',signs:'ja',weather:'auto',cup:0,flowers:0,speed:1.4,sensitivity:1,ambient:50,steps:66,music:23,motion:70,reduced:false,quality:'auto',fpsLimit:0,showFps:false,drag:false,hudMode:'brief',sleeves:false}
 const eye={x:places[0].x,y:43.6,z:places[0].z,yaw:-.09,pitch:-.08,foot:42,lift:1.6,moving:false}
 const near=(x,z)=>dist(eye.x,eye.z,x,z)
 const nowLight=()=>game.preview===null?game.clock:game.preview

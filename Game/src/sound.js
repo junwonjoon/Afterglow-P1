@@ -100,8 +100,9 @@ function makeAudio(){
     v.connect(target)
     return v
   }
-  const fx=bus(),motor=bus(),tackle=bus(),swim=bus(),objects=bus()
-  master.gain.value=.78;music.gain.value=0;effects.gain.value=0
+  const cues=bus(master)
+  const fx=bus(),motor=bus(cues),tackle=bus(cues),swim=bus(cues),objects=bus(cues)
+  master.gain.value=.78;music.gain.value=0;effects.gain.value=cues.gain.value=0
   stop.threshold.value=-14;stop.knee.value=20;stop.ratio.value=5
   master.connect(stop).connect(ctx.destination)
   const feet=ctx.createGain()
@@ -149,9 +150,11 @@ function makeAudio(){
     p.node.connect(coastBus)
     return {pan:p.place,play:soundBed(...params,p.node)}
   })
+  // Give the old 0–10% conversation range half the slider. Keep the full peak.
+  const ambience=()=>prefs.ambient*.2+.032*max(0,prefs.ambient-50)**2
   function cardStream(){
     const v=ctx.createGain(),out=ctx.createMediaStreamDestination()
-    v.gain.value=prefs.ambient*.021
+    v.gain.value=ambience()*.021
     coastBus.connect(v).connect(out)
     const track=out.stream.getAudioTracks()[0]
     return {track,close(){coastBus.disconnect(v);v.disconnect();track.stop()}}
@@ -357,7 +360,9 @@ function makeAudio(){
     last=t
     const fog=game.phase==='menu'?.76:1
     ease(music.gain,prefs.music*.01*fog,.15)
-    ease(effects.gain,prefs.ambient*.012*fog,.15)
+    ease(effects.gain,ambience()*.012*fog,.15)
+    // Keep brief interactions like a bite audible over the quieter water.
+    ease(cues.gain,(ambience()+prefs.ambient)*.006*fog,.15)
     ease(feet.gain,prefs.steps*.01*fog,.05)
     if(prefs.music&&t>=nextSong)score(t)
     // Leave the final fade on the audio thread. A muted bed needs no
@@ -420,7 +425,7 @@ function makeAudio(){
       if(ctx.state==='running')return
       // The audio clock was frozen while the title settings changed.
       // Don't replay the previous walk's gains before the first live tick.
-      for(const {gain} of [music,effects,feet]){
+      for(const {gain} of [music,effects,cues,feet]){
         gain.cancelScheduledValues(0)
         gain.setValueAtTime(0,ctx.currentTime)
         targets.delete(gain)
@@ -449,6 +454,12 @@ function makeAudio(){
       sweep(t,381,649,.086,.58,.056,0,.79)
       sweep(t+.58,287,164,.012,.102,.08,0)
       tone(216,t+.629,.012,.014,.13,fx,0,251)
+    },
+    playSignal(go){
+      if(quiet||!prefs.ambient)return
+      const t=ctx.currentTime
+      tone(go?493.88:659.26,t,.055,.012,.16)
+      tone(go?659.26:392,t+.12,.044,.017,.3)
     },
     playBox(b,note){
       if(quiet||!prefs.ambient)return
@@ -553,11 +564,11 @@ function makeAudio(){
         sweep(at+lag,freq,freq*.77,.046,tail,power*amp*path.gain,pan)
       }
     },
-    chime(){
+    chime(path){
       if(quiet||!prefs.ambient)return
       const t=ctx.currentTime
       for(const [harmonic,v,tail] of [[1,.058,8.2],[1.012,.021,7.5],[2.08,.03,6.8],[2.69,.015,5.6],[3.98,.011,4.1],[6.14,.006,2.4]]){
-        tone(264*harmonic,t,v,.015,tail,fx,0)
+        tone(264*harmonic,t+(path?.delay||0),v*(path?.gain??1),.015,tail,fx,path?.pan||0)
       }
     },
     cup(){

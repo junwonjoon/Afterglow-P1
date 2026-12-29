@@ -15,12 +15,11 @@ const grain=()=>crop(PLANKS,0,.01+floor(random()*5)*.196,1,.166)
 const cells=new Map(), batches=[]
 const CELL=32, visibility=[Infinity,98,38,19]
 let current=null,layer=0,focus=[0,0],pinned=false
-// Bit six marks timber and furniture lit by a paper pendant. Reuse the
-// existing material and batch when drawing the shaded side of an opening.
+// Room and carriage lighting for geometry already placed in world space.
 let interiorBit=0
-function interior(draw){
+function interior(draw,carriage=false){
   const saved=interiorBit
-  interiorBit=64
+  interiorBit=carriage?128:64
   try{draw()}finally{interiorBit=saved}
 }
 class Mesh {

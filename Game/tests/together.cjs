@@ -35,7 +35,7 @@ function testDevices(i){
   const connect=AudioNode.prototype.connect
   AudioNode.prototype.connect=function(...args){
     if(args[0] instanceof MediaStreamAudioDestinationNode)seen.postcardInputs.push(this.context)
-    if(this instanceof MediaStreamAudioSourceNode){
+    if(this instanceof MediaStreamAudioSourceNode&&!seen.tracks.includes(this.mediaStream.getAudioTracks()[0])){
       const meter=this.context.createAnalyser()
       connect.call(this,meter)
       seen.meters.push(meter)
@@ -212,8 +212,43 @@ async function main(){
     const slider=host.locator('.guest input[type=range]').first()
     await slider.press('Home')
     await host.waitForFunction(()=>checks.volumes.filter(v=>v.value<.001).length===1)
+    assert.equal(await host.locator('#roster output').first().textContent(),'0%')
     await slider.press('End')
     await host.waitForFunction(()=>checks.volumes.every(v=>v.value>.99))
+    await host.click('#voiceSettings summary')
+    await host.waitForFunction(()=>document.querySelector('#micLevel').value>.1)
+    await host.locator('#voiceVolume').press('Home')
+    await host.waitForFunction(()=>checks.volumes.every(v=>v.value<.001))
+    await list[1].waitForFunction(()=>checks.volumes.every(v=>v.value>.99))
+    await host.locator('#voiceVolume').press('End')
+    await host.locator('#micGain').press('Home')
+    await list[1].waitForFunction(()=>checks.meters.filter(x=>checks.energy(x)<.003).length===1)
+    await host.locator('#micGain').press('End')
+    await list[1].waitForFunction(()=>checks.meters.some(x=>checks.energy(x)>.23))
+    await shot(host,'voice-controls')
+    if(!published){
+      await host.setViewportSize({width:390,height:740})
+      for(const language of ['ko','en']){
+        const fits=await host.evaluate(language=>{
+          studio.prefs.language=language
+          studio.localizePage();studio.game.refreshFriends()
+          const dialog=document.querySelector('#social')
+          document.querySelector('#voiceSettings').scrollIntoView({block:'center'})
+          return dialog.scrollWidth<=dialog.clientWidth&&[...document.querySelectorAll('#roster input')].every(v=>v.clientWidth>=54)
+        },language)
+        assert(fits,'voice sliders on phone: '+language)
+        await shot(host,'phone-voice-'+language)
+      }
+      await host.setViewportSize({width:960,height:640})
+    }
+    await host.evaluate(()=>{
+      const slider=document.querySelector('#micGain')
+      slider.value=100;slider.dispatchEvent(new Event('input'))
+    })
+    await list[1].waitForFunction(()=>checks.meters.every(x=>checks.energy(x)>.06&&checks.energy(x)<.21))
+    assert.equal(await host.evaluate(()=>checks.calls),1)
+    await host.click('#voiceSettings summary')
+    console.log('Mic gain 0/100/200% heard by a peer, local all-voice and individual levels isolated.')
     if(!published){
       const friend=list[1]
       const old=await friend.evaluate(()=>{
@@ -267,8 +302,10 @@ async function main(){
     await host.evaluate(()=>checks.grant())
     await host.waitForFunction(()=>checks.tracks.length===2&&checks.tracks.every(x=>x.readyState==='ended'))
     console.log('Muted tracks, permission refusal, and late permission cleanup passed.')
+    if(!published)await worldChecks(list,shot)
+    await roundChecks(list,shot)
     if(!published){
-      await worldChecks(list,shot)
+      await activityChecks(list,shot)
       await travelChecks(list,shot)
     }
     await host.keyboard.press('g')
@@ -341,6 +378,193 @@ async function worldChecks(list,shot){
 }
 main().catch(e=>{console.error(errorText(e),String(e.stack).split('\n').filter(x=>x.includes('together.cjs:')).slice(-3));process.exitCode=1})
 
+async function roundChecks(list,shot){
+  const [host,friend]=list
+  const invite=async(mode,players=list)=>{
+    await host.keyboard.press('g')
+    await host.evaluate(()=>document.querySelector('#games').open=true)
+    await host.selectOption('#gameKind',mode)
+    await host.click('#offerGame')
+    await host.locator('#beginGame').waitFor()
+    assert(await host.isDisabled('#beginGame'))
+    await Promise.all(players.slice(1).map(async p=>{
+      await p.waitForFunction(()=>!document.querySelector('#joinGame').hidden)
+      await p.keyboard.press('g')
+      await p.click('#joinGame')
+    }))
+    await host.waitForFunction(n=>document.querySelector('#gameReady').textContent.split(', ').length===n,players.length)
+    await shot(host,'offer-'+mode)
+    await host.click('#beginGame')
+    await Promise.all(players.map(p=>p.locator('#roundHUD').waitFor()))
+    for(const p of list)if(!players.includes(p))assert(await p.isHidden('#roundHUD'))
+    console.log(mode,'started with',players.length,'volunteers')
+  }
+  const stop=async()=>{
+    await host.keyboard.press('g')
+    await host.click('#quitGame')
+    await Promise.all(list.map(p=>p.locator('#roundHUD').waitFor({state:'hidden'})))
+    await host.click('#toWalk')
+  }
+  await invite('tag')
+  await host.waitForFunction(()=>document.querySelector('#roundHUD').textContent.includes('1.25')||document.querySelector('#roundHUD').textContent.includes('Tag a friend'))
+  await friend.keyboard.down('w')
+  if(published)await friend.waitForTimeout(2260)
+  else await friend.waitForFunction(()=>studio.eye.x<134.19)
+  await friend.keyboard.up('w')
+  await host.waitForTimeout(325)
+  await shot(host,'tag')
+  await host.keyboard.press('e')
+  await friend.waitForFunction(()=>document.querySelector('#roundHUD').textContent.includes('You’re it'))
+  await friend.keyboard.press('e')
+  assert((await friend.textContent('#roundHUD')).includes('Safe for'))
+  await stop()
+  console.log('Tag transferred the role with a three-second guard.')
+  await friend.keyboard.press('v')
+  await friend.waitForFunction(()=>document.querySelector('#partyMic').ariaPressed==='true')
+  await invite('hide',[host,friend])
+  await friend.locator('#roundHUD.counting').waitFor()
+  await friend.waitForFunction(()=>document.querySelector('#partyMic').disabled&&checks.tracks.every(x=>x.readyState==='ended'))
+  const calls=await friend.evaluate(()=>checks.calls)
+  await friend.keyboard.press('v')
+  await friend.keyboard.press('m')
+  await friend.keyboard.down('w')
+  await friend.waitForTimeout(380)
+  await friend.keyboard.up('w')
+  assert.equal(await friend.evaluate(()=>checks.calls),calls)
+  assert(await friend.isHidden('#atlas'))
+  await friend.keyboard.press('Escape')
+  assert(await friend.isHidden('#unfold'))
+  await friend.keyboard.press('Escape')
+  if(list.length===4){
+    const observer=list[2]
+    await observer.evaluate(()=>checks.labels.clear())
+    await observer.keyboard.press('m')
+    await observer.waitForFunction(()=>checks.labels.has('Haru'))
+    assert(await observer.evaluate(()=>!checks.labels.has('Aki')&&!checks.labels.has('Sora')))
+    await observer.keyboard.press('m')
+  }
+  if(!published){
+    assert.deepEqual(await friend.evaluate(()=>[studio.eye.x,studio.eye.z]),[248.8,134])
+    await host.evaluate(()=>{studio.game.age=studio.game.party.play.state.at/1000+25.06})
+  }
+  await friend.waitForFunction(()=>document.querySelector('#roundHUD').textContent.includes('Look, then'),null,{timeout:33000})
+  await friend.waitForTimeout(900)
+  await shot(friend,'hide')
+  await friend.keyboard.press('e')
+  for(const p of list)await p.locator('#roundHUD').waitFor({state:'hidden'})
+  assert.equal(await friend.getAttribute('#partyMic','aria-pressed'),'false')
+  assert(await friend.isEnabled('#partyMic'))
+  console.log('Hide and seek protected the count, stopped outgoing audio, found the hider and left the mic off.')
+  await invite('freeze')
+  await friend.waitForFunction(()=>document.querySelector('#roundHUD').textContent.includes('Walk to'))
+  await friend.keyboard.down('w')
+  await shot(friend,'green')
+  await friend.locator('#roundHUD.red').waitFor()
+  await friend.waitForFunction(()=>document.querySelector('#roundHUD').textContent.includes('One step back'),null,{timeout:7500})
+  await friend.keyboard.up('w')
+  await shot(friend,'red')
+  await host.waitForFunction(()=>document.querySelector('#roundHUD').textContent.includes('Walk to'))
+  assert(!(await host.textContent('#roundHUD')).includes('One step back'))
+  console.log('Freeze: green and red cues agreed and only the moving player stepped back.')
+  if(list.length<4)return stop()
+  await friend.keyboard.down('Shift')
+  for(let i=0;i<8&&!await friend.isHidden('#roundHUD');i++){
+    await friend.waitForFunction(()=>document.querySelector('#roundHUD').textContent.includes('Walk to'))
+    await friend.keyboard.down('w')
+    await friend.waitForFunction(()=>document.querySelector('#roundHUD:is([hidden],.red)'))
+    await friend.keyboard.up('w')
+  }
+  await friend.keyboard.up('Shift')
+  await Promise.all(list.map(p=>p.waitForFunction(()=>document.querySelector('#roundHUD').hidden&&
+    document.querySelector('#seaNotice').textContent.includes('Sora reached the flags'))))
+  await shot(friend,'finish')
+  console.log('All four saw the same runner reach the flags and returned to walking.')
+}
+async function placeWalker(p,x,z,yaw=0,pitch=-.21,foot){
+  await p.evaluate(([x,z,yaw,pitch,foot])=>{
+    const {eye,heightAt,settleStride,refreshHud}=studio
+    foot??=heightAt(x,z)
+    Object.assign(eye,{x,z,foot,y:foot+1.6,lift:1.6,yaw,pitch})
+    settleStride();refreshHud(true)
+  },[x,z,yaw,pitch,foot])
+}
+async function activityChecks([host,friend],shot){
+  const key=k=>friend.keyboard.press(k)
+  const observe=fn=>host.waitForFunction(fn)
+  const use=async action=>{
+    await friend.waitForFunction(id=>studio.interaction()?.id===id,action)
+    await key('e')
+  }
+  await placeWalker(host,212.9,232.84,-1.48,-.23,2.04)
+  await placeWalker(friend,210.5,233,0,-.27,2.04)
+  await observe(()=>studio.game.party.visitors.get(1).point[2]>232)
+  await key('r')
+  await observe(()=>studio.game.party.visitors.get(1).point[7]<1.1)
+  await host.waitForTimeout(550)
+  await shot(host,'friend-wave')
+  await friend.waitForTimeout(1300)
+  await use('cast')
+  const phase=n=>host.waitForFunction(n=>studio.game.party.visitors.get(1).point[15]===n,n)
+  await phase(0)
+  await shot(host,'friend-cast')
+  await phase(1)
+  await friend.evaluate(()=>studio.game.fishing.wait=.05)
+  await phase(2)
+  await use('reel')
+  await phase(3)
+  await phase(4)
+  await shot(host,'friend-fish')
+  await phase(5)
+  await observe(()=>!(studio.game.party.visitors.get(1).point[6]&32))
+  await placeWalker(friend,83,211.97,-.11,-.243)
+  await placeWalker(host,85,211,-.86,-.195)
+  await use('skip')
+  await observe(()=>studio.game.party.visitors.get(1).stone?.next>=1)
+  await shot(host,'friend-stone')
+  await observe(()=>!studio.game.party.visitors.get(1).stone)
+  await placeWalker(friend,47.292,80.5,Math.PI)
+  await observe(()=>studio.game.party.visitors.get(1).point[2]<81)
+  await use('bell')
+  await observe(()=>studio.game.age-studio.shrineBell.last<2)
+  const cat=await host.evaluate(()=>{
+    const cat=studio.actors.cat
+    Object.assign(cat,{rest:.98,wait:50,nap:0,target:null})
+    return [cat.x,cat.z,cat.y]
+  })
+  await placeWalker(friend,cat[0],cat[1]-1.03,0,-.54,cat[2])
+  await placeWalker(host,cat[0]+2.2,cat[1]-.39,-Math.PI/2,-.27)
+  // The host must have received the approach before the guest pets the cat.
+  await observe(()=>{
+    const {actors,game}=studio,p=game.party.visitors.get(1).point
+    return Math.hypot(p[0]-actors.cat.x,p[2]-actors.cat.z)<2
+  })
+  await use('pet')
+  await observe(()=>{
+    const p=studio.game.party.visitors.get(1).point
+    return !!(p[6]&128)&&p[16]>.88&&studio.game.age-studio.actors.cat.petAt<3.1
+  })
+  await shot(host,'friend-cat')
+  await observe(()=>!(studio.game.party.visitors.get(1).point[6]&128))
+  await placeWalker(host,78,201,0,-.147)
+  await placeWalker(friend,78,205,Math.PI/2,-.1)
+  await key('Space')
+  await observe(()=>{
+    const p=studio.game.party.visitors.get(1).point
+    return !!(p[6]&16)&&p[10]>.8
+  })
+  await shot(host,'friend-jump')
+  await observe(()=>!(studio.game.party.visitors.get(1).point[6]&16))
+  await placeWalker(host,116,219,0,-.129)
+  await placeWalker(friend,115.4,222,Math.PI/2,-.12)
+  await friend.keyboard.down('w')
+  await observe(()=>{
+    const p=studio.game.party.visitors.get(1).point
+    return !!(p[6]&8)&&p[10]>.22&&p[10]<.4&&p[11]>.8
+  })
+  await shot(host,'friend-swim')
+  await friend.keyboard.up('w')
+  console.log('Remote wave, fishing, skipping stones, bell, petting, jump and swim reached the host.')
+}
 async function travelChecks(list,shot){
   const [host,friend]=list,pair=[host,friend]
   // Reach both interior doors from the outside. The guest initiates each
@@ -370,6 +594,7 @@ async function travelChecks(list,shot){
     })
   }
   console.log('Guest opened both sliding doors and entered the same rooms on the host.')
+  await teaChecks(list,shot)
   // Stop just beyond the nose of the moving train, then step off the track.
   const rail=await host.evaluate(()=>{
     const {actors,game,FIRST_STOP,trainJourney,NOSE,trackZ}=studio
@@ -413,6 +638,31 @@ async function travelChecks(list,shot){
     new Set([...studio.game.party.visitors.values()].filter(p=>p.seat?.[0]==='@train').map(p=>p.seat[1])).size===n,list.length)
   const assigned=await Promise.all(list.map(p=>p.evaluate(()=>[studio.game.ride.u,studio.game.ride.v].join('/'))))
   assert.equal(new Set(assigned).size,list.length)
+  await host.waitForFunction(()=>{
+    const point=studio.game.party.visitors.get(1).point
+    return (point[6]&2)&&Math.abs(Math.abs(point[9])-.906)<.002
+  })
+  const {face,frames}=await host.evaluate(save=>{
+    const {game,eye,gl,actors,renderer,trainJourney,onTrainLane,FIRST_STOP,uphill}=studio
+    const t=actors.train,old={...t},before={...eye}
+    const [u,v]=game.party.visitors.get(1).point.slice(8,10)
+    const sample=[],frames=[]
+    for(const offset of [-.3,.3]){
+      trainJourney(FIRST_STOP+15+uphill.splice/6.57+offset,t)
+      const [x,foot,z]=onTrainLane(t,u,-Math.sign(v)*.3)
+      Object.assign(eye,{x,foot,z,y:foot+1.30,yaw:v>0?0:Math.PI,pitch:0})
+      renderer.draw()
+      if(save)frames.push(gl.canvas.toDataURL('image/jpeg',.91).split(',')[1])
+      const pixels=new Uint8Array(24*24*4)
+      gl.readPixels(gl.drawingBufferWidth/2-12,gl.drawingBufferHeight/2-12,24,24,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+      sample.push(pixels.filter((_,i)=>i%4===0).reduce((n,x)=>n+x,0)/576)
+    }
+    Object.assign(t,old);Object.assign(eye,before)
+    return {face:sample,frames}
+  },!!out)
+  frames.forEach((frame,i)=>fs.writeFileSync(path.join(out,'tunnel-'+i+'.jpg'),Buffer.from(frame,'base64')))
+  console.log('Passenger face red channel, both sides of the tunnel',face)
+  assert(face.every(red=>red>65),'passenger lost reading light in tunnel '+face)
   await friend.keyboard.press('m')
   await host.evaluate(()=>{
     const {game,actors,FIRST_STOP,uphill,trainJourney}=studio
@@ -456,10 +706,82 @@ async function travelChecks(list,shot){
   await friend.keyboard.press('e')
   await friend.waitForFunction(()=>studio.game.sailing&&!studio.skiff.transfer)
   await host.waitForFunction(()=>studio.game.party.world.pilot===1)
+  assert(await host.evaluate(()=>studio.interaction()?.id!=='sail'))
+  await shot(host,'boat-pilot')
   await host.keyboard.press('e')
   await friend.keyboard.down('w')
   await host.waitForFunction(()=>studio.skiff.z>229)
+  await friend.keyboard.down('a')
+  await host.waitForFunction(()=>Math.abs(studio.game.party.world.launch?.yaw)>.12)
+  const drift=await host.evaluate(function pilotDrift(){
+    const {game,Mesh,buildInto,transit,SKIFF_ID,HELM_Z}=studio
+    const s=game.party,mesh=new Mesh()
+    const m=transit(game.tide),j=SKIFF_ID*16
+    buildInto(mesh,()=>s.world.draw({lines:[]}))
+    // Compare the two soles to the rendered deck, even on banked turns.
+    let left=Infinity,right=Infinity
+    for(let i=0;i<mesh.count*7;i+=7){
+      const x=mesh.f[i]-m[j+12],y=mesh.f[i+1]-m[j+13],z=mesh.f[i+2]-m[j+14]
+      const axis=k=>x*m[j+k]+y*m[j+k+1]+z*m[j+k+2]
+      const u=axis(0),v=axis(4)-.342,w=axis(8)-HELM_Z-.04
+      left=Math.min(left,Math.hypot(u+.116,v,w+.038))
+      right=Math.min(right,Math.hypot(u-.116,v,w-.038))
+    }
+    return Math.max(left,right)
+  })
+  assert(drift<.002,'pilot slipping off the deck '+drift)
+  await friend.keyboard.up('a')
   await friend.keyboard.up('w')
   assert(await host.evaluate(()=>!studio.game.sailing&&studio.game.party.world.pilot===1))
   console.log('One guest at the helm. The host observes the launch and cannot take its controls.')
+}
+async function teaChecks(list,shot){
+  const [host,friend]=list
+  await Promise.all(list.map((p,i)=>p.evaluate(i=>{
+    const {eye,visitorRooms,settleStride,refreshHud,prefs}=studio
+    const r=visitorRooms.find(r=>r.tea)
+    const seat=r.stools[[0,2,1,3][i]],[x,z]=seat.exit
+    Object.assign(eye,{x,z,foot:r.y,y:r.y+1.6,lift:1.6,yaw:seat.yaw,pitch:-.24})
+    prefs.cup=i%3;settleStride();refreshHud(true)
+  },i)))
+  await host.waitForFunction(()=>[...studio.game.party.visitors.values()].every((p,i)=>{
+    const seat=studio.visitorRooms.find(r=>r.tea).stools[[0,2,1,3][i]]
+    return Math.hypot(p.point[0]-seat.exit[0],p.point[2]-seat.exit[1])<.03
+  }))
+  await host.evaluate(()=>{
+    checks.sitting=[]
+    const sample=()=>{
+      const guest=studio.game.party.visitors.get(1)
+      checks.sitting.push([guest.point[12],guest.point[0],guest.point[2]])
+      if(guest.point[12]<.995&&checks.sitting.length<120)requestAnimationFrame(sample)
+    }
+    sample()
+  })
+  await Promise.all(list.map(p=>p.keyboard.press('f')))
+  for(const p of list)await p.waitForFunction(n=>studio.game.seat?.id==='tea-window'&&
+    new Set([...studio.game.party.visitors.values()].map(x=>x.seat?.[1]).filter(Number.isInteger)).size===n,list.length)
+  await friend.keyboard.press('c')
+  await Promise.all(list.map(p=>p.keyboard.press('e')))
+  const seats=await host.evaluate(()=>[...studio.game.party.visitors.values()].map(p=>p.seat[1]))
+  for(const p of list){
+    await p.waitForFunction(n=>studio.tea()?.order.filter(i=>i>=0).length===n&&studio.actors.host.serving,list.length)
+    const cups=await p.evaluate(()=>studio.tea().order)
+    assert.deepEqual(seats.map(i=>cups[i]),list.map((_,i)=>i===1?2:i%3))
+  }
+  await host.waitForFunction(()=>studio.actors.host.serving?.reach>.8)
+  const folds=await host.evaluate(()=>checks.sitting.map(row=>row[0]))
+  assert(folds.some(x=>x>.02&&x<.98)&&folds.at(-1)>.99,'seat transition '+folds)
+  assert(folds.every((x,i)=>!i||x>=folds[i-1]-.01),'backwards seat motion '+folds)
+  await shot(host,'tea-serving')
+  await host.waitForFunction(()=>studio.tea().served&&studio.game.age>studio.tea().sips[0]-.58)
+  await shot(host,'tea-table')
+  await friend.waitForFunction(()=>studio.sipping(studio.game.party.me.seat[1])?.lift>.95)
+  await Promise.all([shot(host,'tea-friends'),shot(friend,'tea-reverse')])
+  for(const p of list)await p.waitForFunction(()=>studio.interaction()?.id==='sip')
+  await friend.keyboard.press('e')
+  await host.waitForFunction(()=>studio.sipping(studio.game.party.visitors.get(1).seat[1])?.lift>.86)
+  await shot(host,'tea-second-sip')
+  await Promise.all(list.map((p,i)=>p.keyboard.press(i%2?'Space':'f')))
+  for(const p of list)await p.waitForFunction(()=>!studio.game.seat&&studio.tea().order.every(i=>i===-1))
+  console.log(list.length,'distinct teahouse stools, cup selection, handoff, drinking and cleanup agreed.')
 }

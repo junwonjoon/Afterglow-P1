@@ -91,6 +91,41 @@ function bindLobby(){
     if(count)rows.unshift(node('p',t('Check the four digits with your friend before admitting.','승인하기 전에 친구와 네 자리 번호를 확인하세요.'),null,'note'))
     box.replaceChildren(...rows)
   }
+  function level(input,value,change){
+    input.value=round(value*100)
+    const paint=()=>{
+      input.nextElementSibling.textContent=input.value+'%'
+      input.setAttribute('aria-valuetext',input.value+'%')
+      input.style.setProperty('--level',100*input.value/input.max+'%')
+    }
+    input.oninput=()=>{change(Number(input.value)/100);paint()}
+    paint()
+  }
+  function gamePanel(){
+    if(!party?.live)return
+    const {play,host,myId}=party,r=play.state,mode=r?.mode||$('gameKind').value
+    const joined=r?.players.includes(myId),running=!!r?.at
+    text('gameTitle',r?play.title(mode)+(running?t(' · In play',' · 놀이 중'):t(' · Invitation',' · 참여 모집 중')):t('Play a game','한 판 놀기'))
+    $('chooseGame').hidden=!host||!!r
+    $('hideTime').hidden=!host||!!r||mode!=='hide'
+    const rule=mode==='tag'?t('75 seconds at the well. Press E within 1.25 m to tag. After a tag, everyone gets 3 seconds to move.',
+      '우물 광장에서 75초 동안 놀아요. 1.25m 안에서 E로 잡으면 술래가 바뀌고 3초간 잡히지 않아요.'):
+      mode==='hide'?t('Hide in the alleys for '+(r?.wait||$('hideSeconds').value)+'s. Seek for 90s. Look at a friend, then press E within 12 m. No map pins or voice. Turn your mic back on after the round.',
+        '저녁 골목에서 '+(r?.wait||$('hideSeconds').value)+'초 동안 숨고 90초 동안 찾아요. 12m 안에서 친구를 잠깐 바라보고 E를 누르세요. 지도와 음성은 잠시 쉬어요. 마이크는 끝나고 직접 켜 주세요.'):
+        t('Reach the beach flags in 90 seconds. Move on green and freeze on red. Move too late and take one step back.',
+          '90초 안에 해변 깃발까지 가세요. 초록 신호에 걷고 빨강 신호에 멈춰요. 늦게 멈추면 한 걸음 물러나요.')
+    text('gameRules',!host&&!r?t('The host can invite you to play. Join any round you like.','방장이 놀이를 제안하면 원하는 판에 참여할 수 있어요.'):
+      rule+(running?'':t(' Only players who join will move there.',' 참여한 사람만 놀이 장소로 이동해요.')))
+    text('gameReady',r?(running?t('Playing · ','참여 중 · '):t('Ready · ','준비 · '))+r.players.map(id=>party.visitors.get(id)?.name).join(', '):
+      host?t('You need at least two players.','둘 이상 모이면 시작할 수 있어요.'):'')
+    $('offerGame').hidden=!host||!!r
+    $('joinGame').hidden=host||!r||running||joined
+    $('beginGame').hidden=!host||!r||running
+    $('beginGame').disabled=!r||r.players.length<2
+    $('quitGame').hidden=!joined
+    text('quitGame',host?(running?t('End game','놀이 끝내기'):t('Cancel','제안 취소')):running?t('Leave game','놀이 나가기'):t('Withdraw','참여 취소'))
+    for(const id of ['toggleMic','partyMic'])$(id).disabled=play.quiet
+  }
   function members(){
     if(!party?.live)return
     const p=party,muted=!p.me?.mic
@@ -111,6 +146,10 @@ function bindLobby(){
       !p.door.open()?t('Room full','정원이 찼어요'):p.online?t('Valid until locked or replaced','잠그거나 바꿀 때까지 유효'):t('This browser only','이 브라우저 전용'))
     text('toggleLock',p.locked?t('Unlock','열기'):t('Lock','잠그기'))
     if($('selectLink').value!==p.link){$('selectLink').value='';$('selectLink').hidden=true}
+    for(const key of ['micGain','voiceVolume'])level($(key),p.levels[key],value=>p.setLevel(key,value))
+    $('micLevel').hidden=muted
+    if(muted)$('micLevel').value=0
+    const focus=document.activeElement?.closest('#roster input')?.id
     $('roster').replaceChildren(...Array.from(p.visitors.values(),person=>{
       const row=node('div',null,null,'guest'),i=node('i')
       i.style.backgroundColor='#'+walkLooks.fields[6][2][person.look[6]].toString(16).padStart(6,'0')
@@ -118,10 +157,12 @@ function bindLobby(){
       row.append(i,node('b',person.name+suffix),node('small',person.mic?t('On','켜짐'):t('Off','꺼짐')))
       if(person.id!==p.myId){
         const volume=node('input')
-        volume.type='range';volume.min='0';volume.max='100';volume.value=String(round(person.volume*100))
+        volume.type='range';volume.min='0';volume.max='100';volume.id='friendVolume'+person.id
         volume.setAttribute('aria-label',person.name+t(' volume',' 소리 크기'))
-        volume.oninput=()=>{person.volume=Number(volume.value)/100}
-        row.append(volume)
+        const output=node('output')
+        output.setAttribute('for',volume.id)
+        row.append(volume,output)
+        level(volume,person.volume,value=>{person.volume=value})
         if(p.host){
           const key='remove'+person.id
           const kick=node('button',confirmation===key?t('Confirm','확인'):t('Remove','내보내기'),()=>{
@@ -133,6 +174,8 @@ function bindLobby(){
       }
       return row
     }))
+    if(focus)$(focus)?.focus({preventScroll:true})
+    gamePanel()
     $('voiceMode').disabled=!p.host
     $('voiceMode').value=p.spatial?'space':'room'
     text('voiceDetail',p.spatial?t('Distant friends sound quieter. The host sets the range.','멀리 있는 친구는 작게 들려요. 방장이 설정을 바꿀 수 있어요.'):
@@ -149,7 +192,10 @@ function bindLobby(){
     text('roomTitle',t('Walking together','함께 걷는 중'))
     members()
     dialog.showModal()
-    ;(party.host&&!$('copyLink').disabled?$('copyLink'):$('toWalk')).focus({preventScroll:true})
+    if(party.play.state){
+      $('games').open=true
+      $('gameTitle').focus()
+    }else (party.host&&!$('copyLink').disabled?$('copyLink'):$('toWalk')).focus({preventScroll:true})
   }
   const reasons=()=>({
     denied:t('The host declined this visit.','방장이 이번 입장을 거절했어요.'),
@@ -166,6 +212,7 @@ function bindLobby(){
   })
   function notify(kind,arg,wasLive){
     if(kind==='end'){
+      $('roundHUD').hidden=true
       clearTimeout(relayTimer)
       $('partyHUD').hidden=true;$('seaNotice').hidden=true
       $('selectLink').value='';$('selectLink').hidden=true
@@ -186,6 +233,7 @@ function bindLobby(){
     }
     if(kind==='ready'){
       game.party=party
+      setTeaTable()
       dialog.close();start(false)
       const spot=[[146.57,26.92,-.26],[146.74,30.18,-3.08],[145.55,29.98,2.89],[144.4,29.46,2.48]][arg]
       Object.assign(eye,{x:spot[0],z:spot[1],yaw:spot[2],pitch:arg===0?-.18:-.17,foot:heightAt(spot[0],spot[1])})
@@ -203,6 +251,16 @@ function bindLobby(){
       members()
       if(!arg)note(t('Invitation service offline. Retrying…','초대 서비스에 다시 연결하고 있어요.'))
       else clearTimeout(relayTimer)
+      return
+    }
+    if(kind==='playStart'){
+      $('seaNotice').hidden=true
+      if(dialog.open)close()
+      return
+    }
+    if(kind==='round'){
+      gamePanel()
+      if(party.play.state)$('games').open=true
       return
     }
     if(kind==='members'){members();return}
@@ -266,9 +324,15 @@ function bindLobby(){
   button('partyPanel',panel)
   for(const id of ['stopWaiting','toWalk','hideSocial'])button(id,close)
   for(const id of ['partyMic','toggleMic'])button(id,()=>party?.mic())
+  $('gameKind').onchange=$('hideSeconds').onchange=gamePanel
+  const prepare=()=>note(t('Everyone joining needs to be standing on land.','참가자 모두 땅 위에 서 있어야 해요.'))
+  button('offerGame',()=>{if(!party.play.propose($('gameKind').value,Number($('hideSeconds').value)))prepare()})
+  button('joinGame',()=>{if(!party.play.join())prepare()})
+  button('beginGame',()=>{if(!party.play.start())prepare()})
+  button('quitGame',()=>party.play.withdraw())
   dialog.oncancel=e=>{e.preventDefault();close()}
   dialog.onkeydown=e=>{
-    if(!party?.live||e.metaKey||e.altKey||e.ctrlKey||e.target.matches('input,select'))return
+    if(!party?.live||e.metaKey||e.altKey||e.ctrlKey||e.target.matches('input:not([type=range]),select'))return
     if(e.code==='KeyG'||e.code==='KeyV'){
       e.preventDefault();e.stopPropagation()
       if(!e.repeat)e.code==='KeyG'?close():party.mic()

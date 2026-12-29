@@ -27,6 +27,10 @@ function loadStay(){
     for(const [k,lo,hi] of [['speed',.9,2.8],['sensitivity',.3,2.5],['ambient',0,100],['music',0,100],['steps',0,100],['motion',0,100]]){
       if(Number.isFinite(p[k]))prefs[k]=clamp(p[k],lo,hi)
     }
+    if(!item.mixVersion&&Number.isFinite(p.ambient)){
+      if(prefs.ambient<=10)prefs.ambient*=5
+      else if(prefs.ambient<=68)prefs.ambient=50
+    }
     if(['eco','auto','high'].includes(p.quality))prefs.quality=p.quality
     // Earlier low-power saves used an implicit 30 FPS limit.
     if([0,30,60,120].includes(p.fpsLimit))prefs.fpsLimit=p.fpsLimit
@@ -64,7 +68,7 @@ function remember(){
   try{
     // The time slider lives only in game.preview, never in the saved clock.
     const {memory,clock,fixed,familiar,known,visited}=game
-    localStorage.setItem(STORE,JSON.stringify({memory,trip:savedPassage(),dock:skiff.dock,voyage:savedSailing(),clock,fixed,familiar,known,friends:game.friends,visited,prefs,quiet,doused:weather.doused}))
+    localStorage.setItem(STORE,JSON.stringify({memory,trip:savedPassage(),dock:skiff.dock,voyage:savedSailing(),clock,fixed,familiar,known,friends:game.friends,visited,prefs,quiet,mixVersion:2,doused:weather.doused}))
   }catch{storageOK=false}
   lastSave=game.age
 }
@@ -196,6 +200,7 @@ function refreshHud(force=false){
     }
   }
   if(!parts.length&&!game.sailing&&game.age<hideMenuHint)parts.push('<kbd>WASD</kbd>'+tr('walk'),tr(locked?'look':'drag'),'<kbd>Esc</kbd>'+tr('menu'))
+  if(game.party?.play?.active)parts=[]
   const visible=parts.map(part=>'<span>'+part+'</span>').join(' ')
   if(previous!==visible||force){
     previous=visible
@@ -233,6 +238,11 @@ function turn(dx,dy){
   if(game.phase!=='walking'||game.hidden)return
   if(dx||dy){
     touchWalk()
+    if(seatShift&&!seatShift.free){
+      const view=seatView()
+      eye.yaw=view.yaw;eye.pitch=view.pitch
+      if(seatShift)seatShift.free=true
+    }
     if(game.ride?.adjust)game.ride.adjust.free=true
     if(game.fishing)game.fishing.free=true
   }
@@ -349,7 +359,8 @@ function menuPage(id){
   const atTitle=game.phase==='preferences'
   $('menu').dataset.page=id
   $('menuTitle').textContent=tr(atTitle?'settings':'pause')
-  $('backHome').hidden=$('unfold').hidden=atTitle
+  $('backHome').hidden=atTitle
+  $('unfold').hidden=atTitle||!!game.party?.play?.quiet
   $('toPier').hidden=atTitle||!!game.party&&game.party.world.pilot!==null&&game.party.world.pilot!==game.party.myId||!(game.sailing||gait.swimming||skiff.anchored&&!game.ride&&!game.seat&&!game.fishing)
   $('toPier').textContent=game.sailing||skiff.anchored?tr('returnWithBoat'):tr('returnPier')
   $('menu').classList.toggle('atTitle',atTitle)
@@ -515,6 +526,7 @@ function bindControls(){
     if(game.phase==='walking'){pressed.add(e.code);touchWalk()}
     if(e.metaKey||e.ctrlKey||e.altKey)return
     const k=e.code
+    if(game.party?.play?.quiet&&['KeyM','KeyP','KeyO'].includes(k)){e.preventDefault();return}
     if(!$('atlas').hidden){
       if(k==='Tab'){
         e.preventDefault()
@@ -548,6 +560,10 @@ function bindControls(){
     if(!/^(Key[WASDFTEPHOC]|Space|Shift(Left|Right)|Arrow(Up|Down|Left|Right)|Escape)$/.test(k))return
     e.preventDefault();if(e.repeat)return
     if(k==='Escape'){openMenu();return}
+    if(game.party?.play.active){
+      if(k==='KeyE')return game.party.play.touch()
+      if(k==='KeyF'||k==='KeyC'||game.party.play.locked&&k==='Space')return
+    }
     if(k==='KeyT'){
       if(game.party&&!game.party.host){bayNotice(bayLabel('Only the host can change time.','시간은 방장만 바꿀 수 있어요.'));return}
       game.fixed=!game.fixed
@@ -648,7 +664,7 @@ function advance(seconds){
     updatePastimes(seconds)
     if(!game.ride){
       seaWatch(seconds)
-      if(!game.fishing&&!game.sailing&&!gait.swimming&&!roomAt(eye.x,eye.z,gait.sole))quietTime(seconds)
+      if(!game.party?.play?.active&&!game.fishing&&!game.sailing&&!gait.swimming&&!roomAt(eye.x,eye.z,gait.sole))quietTime(seconds)
       else if(stillness.active)stillness.active=null
     }
   }

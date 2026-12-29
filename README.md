@@ -19,13 +19,26 @@ A quiet first-person walk for one to four people in a seaside village. Catch the
 | Shift, Space | Run, jump or stand up |
 | F | Sit or stand, including on the train |
 | E | Use the nearby object, greet a neighbour, fish or steer the boat |
-| G | Friends, invitations, listener volumes and wardrobe |
+| C | Choose a cup before ordering tea |
+| G | Friends, invitations, voice settings, games and wardrobe |
 | V | Toggle your own microphone or cancel a pending request |
 | R | Wave |
 | M | Unfold the map and locate friends |
 | Esc | Settings, weather and time |
 
 The host sets the sky, 40-minute clock and voice mode. **Whole village** keeps speech at a consistent level. **Direction & distance** adds positioning and caps the distance and obstruction adjustment at 4 dB. Each listener can turn an individual voice down to zero. A hidden tab turns its mic off. Turn it back on yourself when you return.
+
+In **G → Voice settings**, adjust mic gain (0–200%) and check the input meter. Adjust all incoming voices or one friend at a time (0–100%). These settings last for the visit. The default **Ambience** setting of 50% now plays the background at the old 10% level. It leaves voice, footsteps and music controls independent.
+
+## Play together
+
+At the tea house, use **F** to sit at the window table. Four stools face each other in pairs. Choose a cup with **C**, order with **E** and press **E** for another sip when prompted. Use **F** or **Space** to get up.
+
+Open **G → Play a game**. The host proposes a round and starts it once at least one friend joins. Only volunteers move to the play area. Leave or end the game from the same menu.
+
+- **Tag** · Stay near the village well for 75 seconds. Press **E** within 1.25 m to tag a friend. Each tag gives three seconds of protection.
+- **Hide and seek** · Hide for 25 or 40 seconds. The seeker has 90 seconds to find everyone. Keep a friend in sight within 12 m for a moment and press **E**. Player map pins and voice pause during the game. Turn the mic back on yourself afterwards.
+- **Red light, green light** · Reach the beach flags within 90 seconds. Follow the text and sound cues. Moving on red costs one step.
 
 ## What a room shares
 
@@ -50,7 +63,7 @@ Use Node.js 22.12 or newer and a recent desktop Chrome or Chromium with WebGL 2.
 | --- | --- |
 | `npm run build` | Make a local studio build and the self-contained Pages release in `docs/index.html` |
 | `npm test` | World, single-player browser, sound and local shared-walk regression tests |
-| `npm run test:party` | Invitation rules, looks, 68 bench positions and two tabs with synthetic audio |
+| `npm run test:party` | Invitations, looks, 68 bench positions, four tea seats, three games and two tabs with synthetic audio |
 | `npm run test:release` | Verify release bytes, script policy, privacy, localization, four visitors and a full room |
 | `npm run test:friends` | Opt-in live broker and STUN test with four isolated browser profiles |
 | `npm run test:soundscape` | Measure the environmental mix in real time |

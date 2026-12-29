@@ -39,7 +39,8 @@ void main(){
   N=normal.xyz;
   vehicle=-1;
   mode=int(paint.a*255.+.5);
-  if(mode>=64){mode-=64;vehicle=-2;}
+  if(mode>=128){mode-=128;vehicle=26;}
+  else if(mode>=64){mode-=64;vehicle=-2;}
   if(mode==39){
     // The 57 mm of skirt below the water stays submerged at the crest.
     p.y+=.032*sin(time*1.27+uv0.x)+.014*sin(time*1.883-uv0.x*.35);

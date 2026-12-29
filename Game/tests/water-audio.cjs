@@ -59,7 +59,7 @@ run(async page=>{
   }
   await page.evaluate(()=>{studio.prefs.ambient=0})
   await silent('ambient disabled',1450)
-  await page.evaluate(()=>{studio.prefs.ambient=68})
+  await page.evaluate(()=>{studio.prefs.ambient=50})
   await check('ambient restored',590,.001)
   await page.keyboard.up('w')
   await wait(()=>Math.abs(studio.skiff.speed)<.079)
@@ -84,7 +84,7 @@ run(async page=>{
   await pause(225);await key('Space')
   await wait(()=>!studio.game.sailing&&studio.gait.swimming)
   await silent('muted disembark',3000)
-  await page.evaluate(()=>{studio.prefs.ambient=68})
+  await page.evaluate(()=>{studio.prefs.ambient=50})
   await silent('no phantom outboard after unmute',400)
   const peak=await page.evaluate(()=>meter.peak)
   assert(Number.isFinite(peak)&&peak<.65,'bad output peak '+peak)

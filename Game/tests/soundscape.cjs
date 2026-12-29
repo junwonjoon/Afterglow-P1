@@ -120,7 +120,7 @@ run(async(page,shot,dir)=>{
     await page.keyboard.up('Shift');await page.keyboard.up('w')
   })
   await page.evaluate(()=>{
-    Object.assign(studio.prefs,{music:23,steps:66,ambient:68})
+    Object.assign(studio.prefs,{music:23,steps:66,ambient:50})
     const {skiff,game,eye,advance,selectWeather}=studio
     selectWeather('clear',true)
     Object.assign(skiff,{x:176,z:386,yaw:0,speed:0})

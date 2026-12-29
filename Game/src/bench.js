@@ -1,5 +1,24 @@
 // Coordinates in the board's frame. The original chair remains the anchor
 // for cat encounters, personal saves, indoor rooms and the campfire.
+let seatShift=null
+// Keep collision at the reserved spot. Carry the camera and visible body
+// along the same short arc when entering and leaving a chair.
+function seatView(){
+  const a=seatShift
+  if(!a)return eye
+  const t=(game.age-a.at)/a.duration
+  if(t>=1||t<0||prefs.reduced||game.ride||dist(eye.x,eye.z,a.x,a.z)>4){
+    seatShift=null
+    return eye
+  }
+  const f=smooth(t)
+  return {x:lerp(a.x,eye.x,f),z:lerp(a.z,eye.z,f),
+    yaw:wrap(eye.yaw+(a.free?0:wrap(a.yaw-eye.yaw)*(1-f))),
+    pitch:lerp(a.pitch,eye.pitch,a.free?1:f)-.042*sin(t*PI)}
+}
+function moveToSeat(before,top){
+  seatShift={...before,lift:eye.lift,top,at:game.age,duration:.32+min(.29,.113*dist(eye.x,eye.z,before.x,before.z))}
+}
 function benchSlots(b){
   if(b.slots)return b.slots
   if(b.style!=='bench')return b.slots=[{x:b.x,z:b.z,exit:b.exit}]

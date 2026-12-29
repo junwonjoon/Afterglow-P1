@@ -107,7 +107,8 @@ function villageLink({online,channels,caller,description,receive,onReady,onAudio
 
 function voiceMix(){
   const sources=new Map()
-  let ctx,output
+  let ctx,output,mic
+  const levels={micGain:1,voiceVolume:1}
   function enable(){
     if(!ctx){
       const Audio=window.AudioContext||window.webkitAudioContext
@@ -120,6 +121,35 @@ function voiceMix(){
       }catch{ctx=null;return}
     }
     if(ctx.state==='suspended')ctx.resume().catch(()=>{})
+  }
+  function setLevel(key,value){
+    levels[key]=value
+    if(key==='micGain'&&mic)mic.gain.gain.setTargetAtTime(value,ctx.currentTime,.018)
+  }
+  function capture(stream){
+    const input=ctx.createMediaStreamSource(stream),gain=ctx.createGain(),meter=ctx.createAnalyser()
+    const guard=ctx.createDynamicsCompressor(),sender=ctx.createMediaStreamDestination()
+    meter.fftSize=1024
+    gain.gain.value=levels.micGain
+    guard.threshold.value=-4;guard.knee.value=5;guard.ratio.value=12
+    guard.attack.value=.002;guard.release.value=.13
+    // No sidetone. Only the processed, limited track goes to WebRTC.
+    input.connect(gain).connect(meter).connect(guard).connect(sender)
+    mic={input,gain,meter,guard,track:sender.stream.getAudioTracks()[0],samples:new Float32Array(meter.fftSize)}
+    return mic.track
+  }
+  function peak(){
+    if(!mic)return 0
+    mic.meter.getFloatTimeDomainData(mic.samples)
+    let value=0
+    for(const sample of mic.samples)value=Math.max(value,Math.abs(sample))
+    return value
+  }
+  function stopMic(){
+    if(!mic)return
+    mic.track.stop()
+    mic.input.disconnect();mic.gain.disconnect();mic.meter.disconnect();mic.guard.disconnect()
+    mic=null
   }
   function forget(id){
     const item=sources.get(id)
@@ -145,7 +175,7 @@ function voiceMix(){
   function place(id,point,space,amount){
     const item=sources.get(id)
     if(!item)return
-    let gain=amount
+    let gain=amount*levels.voiceVolume
     if(space&&point){
       const dx=point[0]-eye.x,dy=point[1]+1.5-eye.y,dz=point[2]-eye.z
       const d=Math.max(.001,Math.hypot(dx,dy,dz))
@@ -159,5 +189,5 @@ function voiceMix(){
     for(const key of sources.keys())forget(key)
     ctx?.close().catch(()=>{});ctx=null
   }
-  return {enable,listen,place,forget,close}
+  return {enable,listen,place,forget,close,levels,setLevel,capture,stopMic,peak}
 }

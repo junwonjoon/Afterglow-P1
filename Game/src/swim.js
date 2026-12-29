@@ -94,6 +94,7 @@ function boatDive(a,t){
   const f=prefs.reduced?1:clamp(t/.93)
   eye.x=lerp(a.x,a.jump.x,smooth(f));eye.z=lerp(a.z,a.jump.z,smooth(f))
   eye.y=lerp(a.y,FLOAT_FLOOR+1.6,f)+2.25*f*(1-f)
+  eye.lift=lerp(1.295,1.6,f)
   if(f===1){
     skiff.anchored=true;skiff.transfer=null
     swimAt(a.jump.x,a.jump.z);wetLanding();remember()

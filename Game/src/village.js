@@ -54,7 +54,7 @@ function hydrangeaHill(data){
     hydrangea(x,z,range(1.04,1.59))
   }
   staircaseGroup(0,2)
-  streetlight(109.43,61.63,1)
+  streetlight(109.28,61.43,1)
   streetlight(98.34,58.69,2)
   signpost(97.53,63.61,1.79,signText.shrine,signText.squareRight,1.18)
   tree(96.54,67.33,7.207,'camphor')
@@ -315,7 +315,7 @@ function square(){
   seat('tea',139.891,121.082,-1.436,'platform',2.725)
   seat('well',130.726,126.16,.91)
   streetlight(138.1,116.82,1)
-  streetlight(132.43,129.11)
+  streetlight(131.70,128.78)
   streetlight(126.111,120.963)
   tree(127.127,124.491,8.622)
   tree(141.496,128.661,6.868)

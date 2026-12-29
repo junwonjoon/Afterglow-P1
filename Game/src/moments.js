@@ -11,6 +11,91 @@ const cups=[
   {id:'seaCup',clay:0x385c92,edge:0xdef3ee}
 ]
 let teaTime=-30,teaVisit=null
+function sharedTeaAction(){
+  const seat=game.party.me.seat
+  if(!seat)return null
+  if(teaVisit&&game.age-teaTime<18){
+    if(teaVisit.inside!==(seat[0]==='tea-window'))return null
+    const i=seat[1]
+    if(teaVisit.order[i]>=0){
+      return teaVisit.inside&&game.age-teaVisit.sips[i]>3.4&&game.age-teaTime<14?
+        {id:'sip',label:bayLabel('Sip tea','차 한 모금'),act:()=>game.party.command('sip')}:null
+    }
+    if(game.age-teaTime>=13)return null
+  }
+  return {id:'tea',label:tr('tea')+' · '+tr(cups[prefs.cup].id),act:()=>game.party.command('tea',prefs.cup)}
+}
+function sharedTea(inside,cup,time){
+  const chair=seats.find(b=>b.id===(inside?'tea-window':'tea'))
+  const [x,z]=inside?lotPosition(visitorRooms.find(r=>r.tea).h,2.49,.528):
+    [chair.cat[0]+sin(chair.yaw)*.26,chair.cat[2]+cos(chair.yaw)*.26]
+  teaTime=time
+  teaVisit={x,y:chair.cat[1],z,yaw:chair.yaw+(inside?0:PI),inside,cup,served:game.age-time>3.6,
+    order:[-1,-1,-1,-1],sips:[0,0,0,0],chair}
+}
+function orderTea(seat,id,sip){
+  if(!seat||!['tea','tea-window'].includes(seat[0]))return
+  const inside=seat[0]==='tea-window',i=seat[1]
+  if(!sip&&(!Number.isInteger(id)||!cups[id]))return
+  if(!teaVisit||game.age-teaTime>=18){
+    if(sip)return
+    sharedTea(inside,id,game.age)
+  }
+  const v=teaVisit
+  if(inside!==v.inside)return
+  if(sip){
+    if(inside&&v.order[i]>=0&&game.age-v.sips[i]>3.4&&game.age-teaTime<14)v.sips[i]=game.age
+  }else if(v.order[i]<0&&game.age-teaTime<13){
+    v.order[i]=id;v.sips[i]=max(teaTime+4.76,game.age+1.22)
+  }
+}
+function clearTea(seat){
+  if(seat&&teaVisit?.chair?.id===seat[0])teaVisit.order[seat[1]]=-1
+}
+// Use one cup transform for the drinker's hands and everyone's view.
+function sipping(i){
+  const v=teaVisit
+  if(!v?.inside||!v.order||v.order[i]<0||!v.served||game.age-teaTime>=18)return null
+  const t=game.age-v.sips[i]
+  const reach=step(0,.44,t)*step(3.12,2.67,t),lift=step(.44,1.17,t)*step(2.67,1.95,t)
+  const tilt=step(1.16,1.46,t)*step(1.93,1.67,t)
+  return {reach,lift,tilt,y:.492+.432*lift,z:.657-.314*lift}
+}
+function teaSet(){
+  const v=teaVisit
+  box(0,.019,0,.494,.036,.41,0x854b39,PLANKS)
+  for(const s of sides)box(s*.244,.041,0,.012,.022,.41,0xe1ae6c)
+  if(!v.served)for(const [i,cup] of v.order.entries()){
+    if(cup>=0)pose(i%2?.113:-.113,-.014,i<2?.1:-.1,0,()=>teaCup(cup))
+  }
+}
+function sharedCups(age){
+  const v=teaVisit
+  pose(v.x,v.y+.003,v.z,v.yaw,teaSet)
+  for(const [i,slot] of v.chair.slots.entries()){
+    const sip=sipping(i)
+    if(!sip)continue
+    const {reach,lift,tilt,z}=sip,cup=v.order[i]
+    const own=game.party.me.seat?.[0]===v.chair.id&&game.party.me.seat[1]===i
+    // Leave the opposite guest's face in view above the near rim.
+    const y=sip.y-(own?.084*lift:0)
+    const place=step(3.33,4.11,age),s=sin(slot.yaw),c=cos(slot.yaw)
+    const [u,w]=lotPosition({x:v.x,z:v.z,c:cos(v.yaw),s:sin(v.yaw)},i%2?.113:-.113,i<2?.1:-.1)
+    const x=lerp(u,slot.x+s*z,place),a=lerp(w,slot.z+c*z,place)
+    pose(x,v.chair.y+y+.083*sin(PI*place)-.014*(1-place),a,slot.yaw,()=>teaCup(cup),-.29*tilt)
+    if(reach&&own){
+      const skin=walkLooks.fields[0][2][game.party.me.look[0]]
+      pose(slot.x,v.chair.y,slot.z,slot.yaw,()=>{
+        for(const side of sides){
+          const hand=mix([side*.156,.49,.247],[side*.105,y+.126,z],reach)
+          sleeve([side*.25,.55+.18*lift,.146],hand)
+          oval(...hand,.05,.057,.071,skin,12,8)
+          oval(hand[0],hand[1]+.043,hand[2]-.027,.021,.032,.042,skin,9,6)
+        }
+      })
+    }
+  }
+}
 function meetingPlaces(){
   for(const p of [...people,{x:106.1,z:59.16}])p.block=obstacle(p.x,p.z,.477,.477,0,true,'neighbour')
   cell(221.06,211.83,1)
@@ -26,7 +111,7 @@ function nearbyLife(){
   if(interest(shrineBell.x,shrineBell.z,3.836)&&game.age-shrineBell.last>6.31){
     return {id:'bell',label:tr('bell'),act(){audio?.chime();shrineBell.last=game.age}}
   }
-  if(game.seat?.id==='tea'&&game.age-teaTime>18&&!actors.host?.serving){
+  if(!game.party&&game.seat?.id==='tea'&&game.age-teaTime>18&&!actors.host?.serving){
     return {id:'tea',label:tr('tea')+' · '+tr(cups[prefs.cup].id),act(){
       const chair=game.seat,[x,y,z]=chair.cat
       teaTime=game.age
@@ -48,7 +133,7 @@ function bringTea(p,t){
   const walk=step(0,2.64,t)*step(6.18,3.93,t)
   const x=lerp(home.x,v.x-.57*sin(v.yaw),walk)-(v.inside?0:.423*sin(walk*PI))
   const z=lerp(home.z,v.z-.57*cos(v.yaw),walk)
-  if(v.inside){
+  if(v.inside&&!v.order){
     if(near(x,z)<PERSONAL_SPACE&&near(x,z)<near(p.x,p.z)&&abs(eye.foot-p.ground)<1.69)return
     // Waiting for a guest to pass should not shorten their visit.
     teaTime+=max(0,game.age-teaTime-t)
@@ -86,7 +171,7 @@ function lifeMoments(dt){
   for(const p of actors.folk){
     if(p.home&&near(p.x,p.z)<2.1)actors.passer=p
     if(p.job==='tea'&&teaVisit&&!!p.home===!!teaVisit.inside&&(p.serving||t-teaTime<=6.23||!teaVisit.served)){
-      bringTea(p,p.home?teaVisit.elapsed+dt:t-teaTime)
+      bringTea(p,p.home&&!teaVisit.order?teaVisit.elapsed+dt:t-teaTime)
       continue
     }
     if(p.home&&!roomAt(eye.x,eye.z,eye.foot)){
@@ -289,7 +374,7 @@ function resident(p,far){
         }
       })
     },bend)
-    if(serve&&!teaVisit.served)pose(0,trayY,depth,0,()=>teaTray(teaVisit.cup))
+    if(serve&&!teaVisit.served)pose(0,trayY,depth,0,teaVisit.inside&&teaVisit.order?teaSet:()=>teaTray(teaVisit.cup))
   })
 }
 function teaCup(id){
@@ -311,14 +396,14 @@ function teaCup(id){
     }
   }
 }
-function teaTray(id){
+function teaTray(id,withCup=true){
   box(0,.019,0,.49,.035,.314,0x813e30,PLANKS)
   for(const s of sides){
     box(0,.041,s*.152,.49,.011,.012,0xc27d55)
     box(s*.241,.041,0,.012,.011,.30,0xc27d55)
   }
   cyl(0,.045,0,.112,.014,0xffeacf,20)
-  teaCup(id)
+  if(withCup)teaCup(id)
   for(let j=0;j<3;j++)oval(-.17,.071,j*.077-.072,.043,.036,.044,[0x99af5f,0xf4dfc4,0xe3a393][j],8,5)
 }
 // Keep the shop assistant's low ponytail and the other three head shapes
@@ -358,12 +443,28 @@ function dailyLife(view,light){
   }
   const age=game.age-teaTime
   if(teaVisit?.served&&age<18&&near(teaVisit.x,teaVisit.z)<20){
+    if(teaVisit.order&&teaVisit.inside)return interior(()=>sharedCups(age))
+    if(teaVisit.order&&teaVisit.order[0]<0)return
     const {x,y,z,yaw,cup}=teaVisit
     if(teaVisit.inside)interior(()=>pose(x,y,z,yaw,()=>teaTray(cup)))
     else pose(x,y,z,yaw,()=>teaTray(cup))
+  }
+}
+function teaSteam(view){
+  const age=game.age-teaTime,v=teaVisit
+  if(!v?.served||age>=18||near(v.x,v.z)>15)return
+  if(v.inside&&v.order){
+    if(age<4.11)return
+    for(const [i,slot] of v.chair.slots.entries()){
+      const sip=sipping(i)
+      if(!sip||sip.lift)continue
+      steam(slot.x+sin(slot.yaw)*sip.z,v.y,slot.z+cos(slot.yaw)*sip.z,5)
+    }
+  }else if(!v.order||v.order[0]>=0)steam(v.x,v.y,v.z,11)
+  function steam(x,y,z,count){
     const t=game.tide
     const wind=(sin(z*.56+x*.213+t*1.4)+.52*sin(y*.78+t*2.13)+sin(z*.46+t*.56))*.215
-    for(let i=0;i<11;i++){
+    for(let i=0;i<count;i++){
       const f=fract(t*(prefs.reduced?.16:.39)+i*.618),u=i*3.71+t*.9
       const r=(.018+.033*f)*step(18,15,age)*sin(PI*f)
       const dx=wind*f*.32
@@ -389,7 +490,7 @@ function fireflies(view,light){
     }
   }
   const d=game.age-teaTime
-  if(game.seat?.id==='tea'&&d<18){
+  if(game.seat?.id==='tea'&&!teaVisit?.inside&&d<18){
     const [x,y,z]=game.seat.cat
     for(let j=0;j<11;j++){
       const k=fract(d*.46+j/11)

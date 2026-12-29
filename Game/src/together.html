@@ -3,6 +3,7 @@
   <button id="partyMic" aria-pressed="false"><svg><use href="#micOff"/></svg><span></span><kbd>V</kbd></button>
 </div>
 <div id="seaNotice" hidden role="status"></div>
+<div id="roundHUD" role="timer" hidden></div>
 <dialog id="social" class="bay" aria-labelledby="roomTitle">
   <div class="inset">
     <div class="bayHeading">
@@ -56,6 +57,26 @@
         <div id="knocks" aria-live="polite"></div>
       </div>
       <div id="roster"></div>
+      <details id="games">
+        <summary id="gameTitle" data-ko="한 판 놀기">Play a game</summary>
+        <label class="line" id="chooseGame"><span data-ko="놀이">Game</span><select id="gameKind">
+          <option value="tag" data-ko="술래잡기">Tag</option>
+          <option value="hide" data-ko="숨바꼭질">Hide and seek</option>
+          <option value="freeze" data-ko="무궁화 꽃이 피었습니다">Red light, green light</option>
+        </select></label>
+        <label class="line" id="hideTime" hidden><span data-ko="숨는 시간">Time to hide</span><select id="hideSeconds">
+          <option value="25" data-ko="25초">25 seconds</option>
+          <option value="40" data-ko="40초">40 seconds</option>
+        </select></label>
+        <p class="note" id="gameRules"></p>
+        <p id="gameReady" role="status"></p>
+        <div class="bayRow">
+          <button class="bayAction" id="offerGame" data-ko="친구에게 제안하기">Invite friends to play</button>
+          <button class="bayAction" id="joinGame" data-ko="참여하기">Join game</button>
+          <button class="bayAction" id="beginGame" data-ko="시작하기">Start game</button>
+          <button class="smallOutline" id="quitGame"></button>
+        </div>
+      </details>
       <label class="line"><span data-ko="목소리 전달 방식">Voice range</span>
         <select id="voiceMode"><option value="room" data-ko="마을 어디서든">Whole village</option><option value="space" data-ko="방향과 거리 반영">Direction &amp; distance</option></select>
       </label>
@@ -64,6 +85,13 @@
         <button id="toggleMic" aria-pressed="false" class="smallOutline"><svg><use href="#micOff"/></svg><span></span></button>
         <button id="changeOutfit" class="smallOutline"><svg><use href="#hanger"/></svg><span data-ko="옷장">Wardrobe</span></button>
       </div>
+      <details id="voiceSettings">
+        <summary data-ko="음성 설정">Voice settings</summary>
+        <div class="line"><label for="micGain" data-ko="마이크 증폭">Mic gain</label><input type="range" id="micGain" min="0" max="200" value="100"><output for="micGain">100%</output></div>
+        <meter hidden id="micLevel" max="1" high=".85" optimum=".45" aria-label="Microphone level" data-aria-ko="마이크 입력 크기"></meter>
+        <div class="line"><label for="voiceVolume" data-ko="친구들 음량">All voices</label><input type="range" id="voiceVolume" min="0" max="100" value="100"><output for="voiceVolume">100%</output></div>
+        <p class="note" data-ko="100%가 기본이에요. 한 명만 작게 들으려면 이름 옆에서 조절하세요.">100% is the original level. Adjust one friend next to their name.</p>
+      </details>
       <p class="note" data-ko="G로 이 창을 열고 V로 내 마이크를 켜거나 꺼요. 가까운 친구에게 R로 손을 흔들어요.">G opens this panel. V turns your mic on or off. Press R to wave.</p>
       <button id="toWalk" class="bayAction" data-ko="마을로 돌아가기">Back to the village</button>
       <div id="exitChoice"><button class="bayText" id="leaveRoom"></button></div>

@@ -681,8 +681,8 @@ function transit(t){
   }
   for(let i=0;i<=12;i++){
     if(i===SKIFF_ID){
-      const [y,tip,roll]=boatLevel()
-      matrix(i,skiff.x,y,skiff.z,skiff.yaw,tip,roll)
+      const b=game.party?.world.launch||skiff,[y,tip,roll]=boatLevel(b)
+      matrix(i,b.x,y,b.z,b.yaw,tip,roll)
       continue
     }
     const f=mooringPhase(t,i),rock=sin(f*.783)

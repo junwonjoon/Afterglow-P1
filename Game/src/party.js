@@ -1,13 +1,13 @@
 // The host owns admission, occupancy, shared events and the world clock.
 // The joiner sees no village data until control + pose lanes pass the handshake.
 function seaParty({name,mode,invite,notify}){
-  const host=!invite,online=mode==='online',version=1,door=RoomRules.door()
+  const host=!invite,online=mode==='online',version=2,door=RoomRules.door()
   const visitors=new Map(),links=new Map(),sound=voiceMix()
   const ticket=Invitations.randomId(),now=()=>performance.now()
   const digits=String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0')
   let myId=host?0:null,bus=null,epoch=0,ready=false,active=false,ended=false,lockedRoom=false
   let joinTime=0,allowedAt=0,retryAt=0,attempt=null,waiting=false,spatial=false,beat=0,nextScene=0
-  let media=null,asking=false,consent=0,timer=0,studioFrame=0
+  let media=null,outgoing=null,asking=false,consent=0,timer=0,studioFrame=0
   const self=()=>visitors.get(myId)
   const event=(...args)=>{if(!ended)notify(...args)}
   const local=()=>({id:myId,name,look:closet.look,mic:false,volume:1,seat:null})
@@ -28,7 +28,7 @@ function seaParty({name,mode,invite,notify}){
   const reply=(entry,type,...args)=>inviteSend(entry.key,[type,entry.ticket,...args])
   function clearPeer(id){
     const person=visitors.get(id)
-    if(person&&host)world.release(person)
+    if(person&&host){world.release(person);play.leave(id)}
     links.get(id)?.close()
     links.delete(id);sound.forget(id);visitors.delete(id)
   }
@@ -74,6 +74,7 @@ function seaParty({name,mode,invite,notify}){
   function mute(){
     consent++;asking=false
     const prior=media;media=null
+    sound.stopMic();outgoing=null
     prior?.getTracks().forEach(t=>{t.enabled=false;t.stop()})
     for(const link of links.values())link.transmit(null).catch(()=>{})
     micUpdate()
@@ -81,12 +82,12 @@ function seaParty({name,mode,invite,notify}){
   function connectMic(link){
     if(!live()||!media||!link?.ready)return
     const current=media
-    link.transmit(current.getAudioTracks()[0]).catch(()=>{
+    link.transmit(outgoing).catch(()=>{
       if(media===current&&live()){mute();event('audioError')}
     })
   }
   async function mic(){
-    if(!live()||document.hidden)return
+    if(!live()||document.hidden||play.quiet)return
     if(asking||media){mute();return}
     sound.enable()
     const id=++consent
@@ -103,6 +104,7 @@ function seaParty({name,mode,invite,notify}){
       const track=stream.getAudioTracks()[0]
       if(!track||track.readyState!=='live'){stream.getTracks().forEach(t=>t.stop());throw Error('No microphone')}
       media=stream;asking=false
+      outgoing=sound.capture(stream)
       track.onended=()=>{if(media===stream)mute()}
       for(const [key,link] of links)if(visitors.has(key))connectMic(link)
       micUpdate()
@@ -149,6 +151,7 @@ function seaParty({name,mode,invite,notify}){
       if(fast||type!=='ready'||val!==version||!links.get(id)?.ready||!door.admit(p))return
       visitors.set(id,{id,name:p.name,look:p.look,mic:false,volume:1,seat:null})
       send(id,['enter',list(),world.snapshot()])
+      if(play.state)send(id,['round',play.state])
       connectMic(links.get(id))
       changed();event('arrived',p.name)
       return
@@ -162,6 +165,7 @@ function seaParty({name,mode,invite,notify}){
     if(type==='bye')reject(p,'left')
     else if(type==='outfit'&&walkLooks.valid(val)){person.look=val;changed()}
     else if(type==='mic'&&typeof val==='boolean'){person.mic=val;changed()}
+    else if(type==='round')play.input(id,val,m[2],m[3])
     else if(type==='use')world.command(person,m.slice(1))
     else if(type==='voice'&&val!==0&&val!==id&&visitors.has(val)&&typeof m[2]==='string'&&m[2].length<=15000){
       // Forward only to another admitted guest. The sender is bound to the link.
@@ -191,6 +195,8 @@ function seaParty({name,mode,invite,notify}){
       return
     }
     if(type==='members')receiveMembers(m)
+    else if(type==='round')play.receive(val)
+    else if(type==='miss')play.miss(val)
     else if(type==='voice'&&val&&visitors.has(val)&&val!==myId)links.get(val)?.accept(arg)
     else if(type==='event')world.event(m.slice(1))
   }
@@ -328,18 +334,21 @@ function seaParty({name,mode,invite,notify}){
     const point=world.pose()
     self().point=point
     beat++
+    if(host)play.sample(myId,point,beat)
     if(host){
       if(visitors.size>1){
         publish(['walk',beat,Array.from(visitors.values(),p=>[p.id,p.point]).filter(x=>x[1])],true)
         if(t>=nextScene){nextScene=t+240;publish(['scene',world.snapshot()],true)}
       }
     }else send(0,['walk',beat,point],true)
-    for(const [id,v] of visitors)if(id!==myId)sound.place(id,v.point,spatial,v.mic?v.volume:0)
+    for(const [id,v] of visitors)if(id!==myId)sound.place(id,v.point,spatial,v.mic&&!play.quiet?v.volume:0)
+    if(media&&$('social').open&&$('voiceSettings').open)$('micLevel').value=sound.peak()
     if(studioFrame++%6===0)world.check()
     if(studioFrame%15===0&&!$('atlas').hidden)paintMap()
   }
   const session={
     host,online,visitors,door,links,mode,end,decide,mic,mute,rotate,command,send,changed,
+    levels:sound.levels,setLevel:sound.setLevel,
     get me(){return self()},get myId(){return myId},get live(){return live()},
     get locked(){return lockedRoom},get spatial(){return spatial},get asking(){return asking},
     get link(){return ready&&host&&bus&&!lockedRoom?location.href.split('#')[0]+bus.fragment:''},
@@ -362,7 +371,8 @@ function seaParty({name,mode,invite,notify}){
     },
     event:(...args)=>event(...args)
   }
-  const world=sharedVillage(session)
+  const world=sharedVillage(session),play=sharedGames(session,publish)
   session.world=world
+  session.play=play
   return session
 }

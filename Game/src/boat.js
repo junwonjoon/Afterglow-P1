@@ -4,7 +4,7 @@ const BERTHS=[
   {x:206.81,z:226.33,yaw:0,landX:209.39,landZ:226.33},
   {x:224.31,z:228.99,yaw:PI*.5,landX:224.31,landZ:226.35}
 ]
-const SKIFF_ID=5,CRUISE=4.45
+const SKIFF_ID=5,CRUISE=4.45,HELM_Z=-.346
 const skiff={x:BERTHS[0].x,z:BERTHS[0].z,yaw:0,dock:0,speed:0,turn:0,foam:0,
   helm:0,transfer:null,anchored:false,rocks:[]}
 // Navigation markers only. Water continues on both sides of each float.
@@ -171,8 +171,8 @@ function navigate(h,drive,leftRight){
   b.foam=lerp(b.foam,abs(b.speed)/CRUISE,1-exp(-h*1.6))
   eye.yaw=wrap(eye.yaw+wrap(b.yaw-heading))
 }
-function boatLevel(){
-  const b=skiff,t=game.tide
+function boatLevel(b=skiff){
+  const t=game.tide
   const heave=.043*sin(t*1.381+b.z*.45)+.024*cos(t*1.73+b.x*.57)
   return [.109+heave,-.018*sin(t*1.37+b.x*.42)-.019*abs(b.speed)/CRUISE,
     .027*cos(t*1.22+b.x*.78)+b.turn*b.speed*.019]
@@ -203,7 +203,11 @@ function dockApproach(){
 function boatAction(){
   if(game.fishing||game.seat||game.ride||gait.air||skiff.transfer)return null
   if(!game.sailing){
-    if(eye.foot<-.1)return waterAction()
+    const water=eye.foot<-.1?waterAction():null
+    if(water?.id==='ladder')return water
+    const pilot=game.party?.world.pilot
+    if(pilot!=null&&pilot!==game.party.myId)return null
+    if(eye.foot<-.1)return water
     if(skiff.anchored)return null
     const b=BERTHS[skiff.dock]
     if(!onPier(eye.x,eye.z)||abs(eye.foot-2.04)>.12||near(b.landX,b.landZ)>1.79||!interest(skiff.x,skiff.z,3.62))return null
@@ -243,7 +247,7 @@ function stepOnPier(i,heading=BERTHS[i].yaw){
 function skipperView(){
   const b=skiff,[rise,tip,bank]=boatLevel(),k=prefs.reduced?0:prefs.motion*.01
   const foot=.486+(rise-.109)*.69*k
-  eye.x=b.x-.346*sin(b.yaw);eye.z=b.z-.346*cos(b.yaw)
+  eye.x=b.x+HELM_Z*sin(b.yaw);eye.z=b.z+HELM_Z*cos(b.yaw)
   eye.foot=gait.sole=foot;eye.lift=1.295;eye.y=foot+eye.lift
   eye.moving=abs(b.speed)>.07
   const angle=eye.yaw-b.yaw
@@ -269,6 +273,7 @@ function sailing(dt,drive,turnBy){
     skipperView()
     eye.x=lerp(a.x,eye.x,f);eye.z=lerp(a.z,eye.z,f)
     eye.y=lerp(a.y,eye.y,f)+.51*sin(PI*f)
+    eye.lift=lerp(1.6,eye.lift,f)
     eye.yaw=wrap(a.yaw+wrap(b.yaw-a.yaw)*f)
     eye.pitch=lerp(a.pitch,-.214,f)-.12*sin(PI*f)
     if(f>=1)b.transfer=null
@@ -280,6 +285,7 @@ function sailing(dt,drive,turnBy){
     skipperView()
     eye.x=lerp(eye.x,d.landX,walk);eye.z=lerp(eye.z,d.landZ,walk)
     eye.y=lerp(eye.y,3.64,walk)+.51*sin(PI*walk)
+    eye.lift=lerp(eye.lift,1.6,walk)
     eye.yaw=wrap(a.yaw+wrap(d.yaw+PI/2-a.yaw)*step(0,2.28,reduced?3:t))
     eye.pitch=lerp(a.pitch,-.127,f)-.132*sin(PI*walk)
     if(walk>=1)stepOnPier(a.i,b.yaw)
@@ -354,16 +360,23 @@ function launchModel(){
   box(0,.991,-2.693,.498,.096,.484,0xd5714b)
   for(const a of sides)box(a*.469,.603,-2.515,.195,.065,.089,0x313f48)
 }
+function onSkiff(b,draw){
+  const [y,p,r]=boatLevel(b)
+  pose(b.x,y,b.z,b.yaw,draw,p,r)
+}
+function atWheel(b,draw){
+  pose(0,.892,.28,0,draw,.403,-b.helm*1.37)
+}
 function steeringWheel(view){
-  if(near(skiff.x,skiff.z)>27||!visibleLife(view,skiff.x,.85,skiff.z,3.4))return
-  const [y,p,r]=boatLevel()
-  pose(skiff.x,y,skiff.z,skiff.yaw,()=>{
+  const b=game.party?.world.launch||skiff
+  if(near(b.x,b.z)>27||!visibleLife(view,b.x,.85,b.z,3.4))return
+  onSkiff(b,()=>{
     for(const s of sides){
-      const a=s<0?wrap(-skiff.yaw):lerp(-2.11,2.11,abs(skiff.speed)/CRUISE)
+      const a=s<0?wrap(-b.yaw):lerp(-2.11,2.11,abs(b.speed)/CRUISE)
       beam([s*.283,1.043,.656],[s*.283+.053*sin(a),1.043,.656+.053*cos(a)],.009,.01,0xb54535)
       cyl(s*.283,1.048,.656,.01,.012,0x48363b,8)
     }
-    pose(0,.892,.28,0,()=>{
+    atWheel(b,()=>{
       hoop(0,0,0,.164,.018,0x96502f,null,24)
       for(let j=0;j<3;j++){
         const a=j*TAU/3+.52
@@ -371,6 +384,6 @@ function steeringWheel(view){
       }
       tube([0,0,-.032],[0,0,.037],.04,0xffce77,14)
       tube([0,0,-.038],[0,0,-.034],.029,0x27424f,14)
-    },.403,-skiff.helm*1.37)
-  },p,r)
+    })
+  })
 }

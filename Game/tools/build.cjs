@@ -71,7 +71,7 @@ async function build(){
   const cover='data:image/webp;base64,'+read('art/cover.webp','base64')
   const shaders=Object.fromEntries(fs.readdirSync(path.join(base,'src')).filter(f=>f.endsWith('.glsl')).map(f=>[f.slice(0,-5),read('src/'+f)]))
   const js=['locale','main','geo','grades','land','banks','lanes','flora','architecture','terraces','tunnel','summit','village','streets','wave','dolphins','life','carriage','fishing','boat','swim','pastimes','moments','neighbours','rooms','fireside','weather','vignettes','idle','postcard','render','acoustic','sound','chart','stride','pacing','bench','control',
-    'looks','avatar','turntable','wardrobe','invitations','room-rules','peers','party','coast','companions','lobby','play']
+    'looks','avatar','turntable','wardrobe','invitations','room-rules','round-rules','rounds','peers','party','coast','companions','lobby','play']
     .map(n=>'\n// '+n+'\n'+read('src/'+n+'.js')).join('\n')
   const body='(()=>{\n"use strict";\nconst DATA='+JSON.stringify({bin,roads,paths,images,shaders,foley,voices,fire})+';\n'+js+'\n})();'
   new Function(body)

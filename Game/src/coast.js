@@ -19,6 +19,7 @@ function sharedScene(s,driver,setDriver,boatState,applyBoat){
       boat:boatState(),driver:driver(),leap:pod.jump?numbers(pod.jump,leapKeys):null,
       doors:visitorRooms.map(r=>[r.target,rounded(r.open),r.page]),flowers:prefs.flowers,
       box:[Number(b.playing),rounded(b.t),b.note,rounded(b.angle)],
+      tea:teaVisit?.order&&game.age-teaTime<18?[rounded(teaTime),Number(teaVisit.inside),teaVisit.cup,...teaVisit.order,...teaVisit.sips.map(rounded)]:null,
       coast:numbers(q,sceneKeys),star:q.star.map(rounded)
     }
   }
@@ -38,6 +39,8 @@ function sharedScene(s,driver,setDriver,boatState,applyBoat){
       (data.leap===null||finiteRow(data.leap,leapKeys.length)&&data.leap[7]>.1&&data.leap[7]<2)&&
       finiteRow(data.box,4)&&data.box[1]>=0&&Number.isInteger(data.box[2])&&data.box[2]>=0&&data.box[2]<=boxTune.length&&
       Number.isInteger(data.flowers)&&data.flowers>=0&&data.flowers<bouquets.length&&
+      (data.tea===null||finiteRow(data.tea,11)&&[0,1].includes(data.tea[1])&&data.tea[2]>=0&&
+        data.tea.slice(2,7).every(n=>Number.isInteger(n)&&n>=-1&&n<cups.length))&&
       finiteRow(data.coast,3)&&finiteRow(data.star,4)
   }
   function restore(data,first=false){
@@ -64,6 +67,12 @@ function sharedScene(s,driver,setDriver,boatState,applyBoat){
       else if(jump||abs(f-r.open)>.22){r.open=f;slidePanels(r)}
     })
     prefs.flowers=data.flowers
+    if(data.tea){
+      const [time,inside,cup]=data.tea
+      if(time!==teaTime)sharedTea(!!inside,cup,time)
+      teaVisit.order=data.tea.slice(3,7)
+      teaVisit.sips=data.tea.slice(7)
+    }
     const b=pastimes.box,[playing,t,note,angle]=data.box
     if(b.playing&&!playing)stopMusicBox()
     if(playing&&!b.playing){b.t=t;b.note=note;b.playing=true}
@@ -83,6 +92,7 @@ function sharedScene(s,driver,setDriver,boatState,applyBoat){
     targets=[]
     function assign(models,rows,keys){
       models.forEach((p,j)=>{
+        if(p.job==='tea'&&teaVisit&&!!p.home===teaVisit.inside&&game.age-teaTime<6.23)return
         const target=rows[j]
         const snap=jump||abs(p.x-target[0])>1.8
         keys.forEach((key,i)=>{

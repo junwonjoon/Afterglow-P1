@@ -113,6 +113,16 @@ function furnishRooms(){
     const chair=interiorSeat(r,x,z)
     chair.room=r.id
     chair.exit=lotPosition(h,(tea?2.49:1.51)-.31,1.85)
+    if(tea){
+      // In a shared walk the original platform is the low table.
+      r.stools=chair.slots=[]
+      for(const side of sides)for(const end of sides){
+        const u=2.49+end*.61,v=.82-side*.985,[x,z]=lotPosition(h,u,v)
+        const exit=end<0?lotPosition(h,1.076,v):side>0?lotPosition(h,u,-1.012):lotPosition(h,2.49,v)
+        const yaw=h.yaw+(side<0?PI:0)
+        chair.slots.push({x,z,yaw,exit,top:.376,look:-side*end*.295})
+      }
+    }
   }
   randomSeed=seed
   roomsReady=true
@@ -121,6 +131,22 @@ function interiorSeat(r,x,z){
   let chair
   interior(()=>{chair=seat(r.id,x,z,r.h.yaw,'platform',2.1,r.y)})
   return chair
+}
+function setTeaTable(){
+  const r=visitorRooms.find(r=>r.tea)
+  for(const p of r.stools)low(obstacle(p.x,p.z,.48,.363,p.yaw,false,'tea stool'),r.y+p.top,'wood')
+}
+function teaStool(p,y){
+  pose(p.x,y,p.z,p.yaw,()=>{
+    pose(0,.492,.657,0,()=>teaTray(0,false))
+    for(const side of sides){
+      box(side*.174,.15,0,.06,.293,.286,0x884e36,PLANKS)
+      box(0,.222,side*.122,.398,.062,.037,0xbb7958)
+    }
+    box(0,.28,0,.48,.074,.363,0xdba377,PLANKS)
+    box(0,.346,0,.467,.058,.352,0x527778)
+    for(const side of sides)box(side*.19,.375,0,.016,.003,.35,0xb6ccc0)
+  })
 }
 function slidePanels(r){
   for(const leaf of r.leaves){
@@ -145,6 +171,7 @@ function roomDoors(view){
   for(const r of visitorRooms){
     const {h,y}=r
     if(!visibleLife(view,h.x,y+1,h.z,6))continue
+    if(game.party&&r.tea&&near(h.x,h.z)<32)interior(()=>{for(const p of r.stools)teaStool(p,y)})
     pose(h.x,y,h.z,h.yaw,()=>{
       for(const leaf of r.leaves){
         const x=leaf.along,w=leaf.w,z=r.track,s=leaf.side
@@ -171,6 +198,7 @@ function teaHost(){
 function roomAction(){
   const room=roomAt(eye.x,eye.z,eye.foot)
   if(game.seat){
+    if(game.party&&['tea-window','tea'].includes(game.seat.id))return sharedTeaAction()
     if(game.seat.id==='tea-window'&&game.age-teaTime>18&&!actors.host.serving){
       return {id:'tea',label:tr('tea')+' · '+tr(cups[prefs.cup].id),act(){
         const chair=game.seat,[x,y,z]=chair.cat

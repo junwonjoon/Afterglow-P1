@@ -101,6 +101,16 @@ run(async(page,shot)=>{
   await key('m');await page.locator('#atlas').waitFor()
   await page.waitForTimeout(300)
   await shot('map')
+  const before=page.viewportSize()
+  for(const [width,height] of [[320,568],[568,320],[600,500],[390,444]]){
+    await page.setViewportSize({width,height})
+    await page.waitForFunction(()=>{
+      const list=document.getElementById('mapStops'),box=list.getBoundingClientRect()
+      const row=list.querySelector(':checked').parentElement.getBoundingClientRect()
+      return row.top>=box.top-1&&row.bottom<=box.bottom+1&&document.getElementById('goSpot').getBoundingClientRect().bottom<=innerHeight
+    },null,{timeout:1800})
+  }
+  await page.setViewportSize(before)
   // A shower can start and end without the player folding the map.
   const marks=await page.evaluate(()=>{
     const {camp,advance,selectWeather}=studio
@@ -131,6 +141,12 @@ run(async(page,shot)=>{
   assert(await page.locator('#restToggle').isChecked())
   await shot('mapWithSeats')
   await key('Tab')
+  assert.equal(await page.evaluate(()=>document.activeElement.value),'fish')
+  await key('ArrowDown')
+  assert.equal(await page.inputValue('#mapStops :checked'),'stone')
+  await key('Tab')
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'goSpot')
+  await key('Tab')
   assert.equal(await page.evaluate(()=>document.activeElement.id),'fold')
   const clock=await page.evaluate(()=>studio.game.clock)
   await key('w');await key('p')
@@ -153,6 +169,37 @@ run(async(page,shot)=>{
   assert.equal('walking',await page.evaluate(()=>studio.game.phase))
   assert.equal(clock<1900,true)
   assert.equal(await page.evaluate(()=>studio.game.clock<1900),true)
+  // All four admissions can land together, including after the boat changes piers.
+  await key('m')
+  const stops=await page.locator('#mapStops input').evaluateAll(choices=>{
+    const {mapPoint,canWalk,heightAt,hasClearance}=studio
+    return choices.map(({value})=>{
+      for(const dock of [0,1]){
+        const points=[0,1,2,3].map(i=>mapPoint(value,i,dock))
+        for(const [i,[x,z]] of points.entries()){
+          if(!canWalk(x,z)||!hasClearance(x,z,heightAt(x,z)+.05)||
+            points.slice(0,i).some(([a,b])=>Math.hypot(x-a,z-b)<.64))throw Error(value+' unsafe arrival '+i)
+        }
+      }
+      return value
+    })
+  })
+  assert.deepEqual(stops,['tag','hide','freeze','fish','stone','tea','boat'])
+  for(const id of stops){
+    await page.check('#mapStops [value="'+id+'"]')
+    await page.click('#goSpot')
+    assert.equal(await page.evaluate(()=>studio.game.phase),'walking')
+    const action={stone:'skip',fish:'cast',tea:'openTea',boat:'sail'}[id]
+    if(action)assert.equal(await page.evaluate(()=>studio.interaction()?.id),action)
+    await key('m')
+  }
+  const chart=await page.locator('#chart').boundingBox()
+  await page.mouse.click(chart.x+chart.width*131/320,chart.y+chart.height*242/287)
+  assert.equal(await page.inputValue('#mapStops :checked'),'fish')
+  await page.click('#goSpot')
+  await key('e');await key('m')
+  assert(await page.isDisabled('#goSpot'))
+  await key('m');await key('w')
   for(let i=0;i<3;i++){
     await key('Escape')
     await page.locator('[data-tab=help]').click()

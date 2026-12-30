@@ -23,7 +23,7 @@ A quiet first-person walk for one to four people in a seaside village. Catch the
 | G | Friends, invitations, voice settings, games and wardrobe |
 | V | Toggle your own microphone or cancel a pending request |
 | R | Wave |
-| M | Unfold the map and locate friends |
+| M | Locate friends, choose a numbered activity and travel there |
 | Esc | Settings, weather and time |
 
 The host sets the sky, 40-minute clock and voice mode. **Whole village** keeps speech at a consistent level. **Direction & distance** adds positioning and caps the distance and obstruction adjustment at 4 dB. Each listener can turn an individual voice down to zero. A hidden tab turns its mic off. Turn it back on yourself when you return.
@@ -31,6 +31,12 @@ The host sets the sky, 40-minute clock and voice mode. **Whole village** keeps s
 In **G → Voice settings**, adjust mic gain (0–200%) and check the input meter. Adjust all incoming voices or one friend at a time (0–100%). These settings last for the visit. The default **Ambience** setting of 50% now plays the background at the old 10% level. It leaves voice, footsteps and music controls independent.
 
 ## Play together
+
+Open **M** and select a pin or activity. **Go to** moves just you, even in a room. The seven destinations are Tag at the square, Hide and seek in Dusk Alley, Red light, green light on the beach, fishing, skipping stones, the tea house and the boat landing. Each friend gets a separate place to stand. Visiting a play area keeps the invitation and start controls with the host.
+
+**지도** · **M**에서 번호나 놀이를 고르고 **순간이동**을 누르면 나만 이동해요. 함께 놀려면 **G**에서 방장이 한 판을 제안해요. 놀이에 참여 중이거나 숨바꼭질이 진행 중이면 순간이동은 잠시 쉬어요.
+
+At the fishing pier, press **E** to cast and again when the float dips. Friends can see each other's tackle, splashes, catch and release.
 
 At the tea house, use **F** to sit at the window table. Four stools face each other in pairs. Choose a cup with **C**, order with **E** and press **E** for another sip when prompted. Use **F** or **Space** to get up.
 

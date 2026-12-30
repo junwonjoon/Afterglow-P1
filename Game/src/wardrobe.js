@@ -19,7 +19,9 @@ const closet=(()=>{
   let active,original,draft,angle,face,draw,drag,onSave,temporary=false
   const set=(v,txt)=>new Option(txt,v)
   function paint(){
-    if(box.open&&draw)draw([draft],angle,face?'face':'full',0)
+    if(!box.open||!draw)return
+    const view=draw([draft],angle,face?'face':'full',0)
+    if(view&&!face)stage.parentElement.style.setProperty('--ground',view.ground*100+'%')
   }
   function update(){
     $('preset').value=String(walkLooks.presets.findIndex(p=>p.every((v,j)=>v===draft[j])))
@@ -29,8 +31,9 @@ const closet=(()=>{
       if(color!==undefined)select.nextElementSibling.style.backgroundColor='#'+color.toString(16).padStart(6,'0')
     })
     $('lookCode').value=walkLooks.code(draft)
+    stage.parentElement.classList.toggle('portrait',face)
     $('zoomLook').textContent=face?bayLabel('Full body','전신'):bayLabel('Portrait','얼굴')
-    $('lookStatus').textContent=temporary?bayLabel('Only for this walk. Your saved outfit stays at home.','이번 산책에서만 입어요. 원래 차림은 그대로예요.'):''
+    $('lookStatus').textContent=!draw?bayLabel('Preview unavailable. You can still choose an outfit.','미리 보기를 열 수 없어도 차림은 고를 수 있어요.'):temporary?bayLabel('Only for this walk. Your saved outfit stays at home.','이번 산책에서만 입어요. 원래 차림은 그대로예요.'):''
     paint()
   }
   function open(inRoom,save){
@@ -43,6 +46,7 @@ const closet=(()=>{
     $('preset').options[0].disabled=true
     $('swatches').replaceChildren(...walkLooks.fields.map(([field,list,colors],j)=>{
       const row=document.createElement('label'),select=document.createElement('select')
+      row.className='line'
       select.id='look-'+j
       row.append(bayLabel(fields[j][0],field),select)
       list.forEach((label,i)=>select.add(set(i,bayLabel(fields[j][1][i],label))))
@@ -53,9 +57,8 @@ const closet=(()=>{
     box.showModal()
     if(!draw)try{draw=createViewer(stage)}catch{}
     update()
-    if(!draw)$('lookStatus').textContent=bayLabel('Preview unavailable. You can still choose an outfit.','미리 보기를 열 수 없어도 차림은 고를 수 있어요.')
     $('preset').focus({preventScroll:true})
-    box.scrollTop=0
+    box.querySelector('.fittings').scrollTop=box.scrollTop=0
   }
   function bind(){
     try{original=walkLooks.parse(localStorage.getItem(key))}catch{}
@@ -64,9 +67,17 @@ const closet=(()=>{
     $('chooseLook').onclick=()=>open(false)
     $('preset').onchange=()=>{draft=walkLooks.presets[Number($('preset').value)].slice();update()}
     $('shuffleLook').onclick=()=>{draft=walkLooks.fields.map(f=>floor(Math.random()*f[1].length));update()}
+    $('lookDetails').ontoggle=()=>{
+      if($('lookDetails').open)$('lookCode').scrollIntoView({block:'nearest'})
+    }
     $('restoreLook').onclick=()=>{
       const row=walkLooks.parse($('lookCode').value)
-      if(!row){$('lookStatus').textContent=bayLabel('Check the twelve digits in your outfit code.','차림 번호 열두 자리를 확인해 주세요.');return}
+      if(!row){
+        $('lookStatus').textContent=bayLabel('Check the twelve digits in your outfit code.','차림 번호 열두 자리를 확인해 주세요.')
+        $('lookCode').focus()
+        $('lookCode').scrollIntoView({block:'nearest'})
+        return
+      }
       draft=row;update()
     }
     $('zoomLook').onclick=()=>{face=!face;update()}
@@ -93,7 +104,7 @@ const closet=(()=>{
       }
       onSave?.(active.slice());box.close()
     }
-    window.addEventListener('resize',paint)
+    new ResizeObserver(paint).observe(stage)
   }
   return {open,bind,get look(){return active.slice()}}
 })()

@@ -1,5 +1,66 @@
 // An optional folded map, drawn from the same coordinates as the village.
-// North is up. No route recommendation, task markers or visited-place count.
+// The four admission slots stay distinct even after joins and departures.
+function mapPoint(id,i=game.party?.spawnSlot??0,dock=skiff.dock){
+  if(Object.hasOwn(playgrounds,id))return roundSpot(id,i)
+  const spread=i-1.5
+  if(id==='fish')return [210.5+spread*.87,232.62,spread*.16,-.26]
+  if(id==='stone'){
+    const x=120+spread*1.47
+    return [x,bay(x)-.88,spread*.105,-.23]
+  }
+  if(id==='boat'){
+    const {x,z}=pierExit(dock,i),b=BERTHS[dock]
+    return [x,z,atan2(b.x-x,b.z-z),-.66]
+  }
+  const {knob:[x,z],h}=visitorRooms.find(r=>r.tea)
+  const dx=h.s*1.58+h.c*spread*.73,dz=h.c*1.58-h.s*spread*.73
+  return [x+dx,z+dz,atan2(-dx,-dz),-.14]
+}
+function mapStops(){
+  const t=bayLabel
+  // Offsets are in map units. Leave the landing itself clear for the walkers.
+  return [
+    ['tag',roundTitle('tag'),tr('places')[3],17,-10],
+    ['hide',roundTitle('hide'),tr('places')[8],-15,12],
+    ['freeze',roundTitle('freeze'),tr('places')[5],17,-10],
+    ['fish',t('Fishing','낚시'),tr('fishingPier'),21,4],
+    ['stone',t('Skip stones','물수제비'),t('Water’s edge','파도 앞'),-8,18],
+    ['tea',tr('tea'),tr('teahouse'),-16,-15],
+    ['boat',tr('sail'),t('Boat landing','선착장'),-18,1]
+  ]
+}
+function travelBlock([x,z]){
+  const t=bayLabel
+  const play=game.party?.play
+  if(play?.active||play?.state?.at&&play.state.mode==='hide')return t('Travel opens when the round ends.','이번 판이 끝나면 이동할 수 있어요.')
+  if(game.fishing)return t('Reel in your line first.','먼저 낚싯줄을 감아 주세요.')
+  if(game.ride||game.sailing||skiff.transfer||gait.crossing)return t('Step ashore or off the train first.','먼저 땅에 내려 주세요.')
+  if(game.seat)return t('Stand up first with F or Space.','F나 스페이스로 먼저 일어나세요.')
+  if(gait.air)return t('Land before travelling.','착지한 뒤에 이동할 수 있어요.')
+  if(!canWalk(x,z)||!hasClearance(x,z,heightAt(x,z)+.05))return t('This spot is blocked.','지금은 자리가 좁아 이동할 수 없어요.')
+  return ''
+}
+const mapPins=[]
+function pickPin(e){
+  const rect=$('chart').getBoundingClientRect()
+  const u=(e.clientX-rect.left)*320/rect.width,v=(e.clientY-rect.top)*287/rect.height-5
+  const pin=mapPins.find(([x,z])=>hypot(x-u,z-v)<12)
+  if(!pin)return
+  pin[2].click()
+  revealStop()
+}
+function revealStop(){
+  $('mapStops').querySelector(':checked').parentElement.scrollIntoView({block:'nearest'})
+}
+function visitSpot(){
+  if(game.phase!=='menu'||$('atlas').hidden)return
+  const target=mapPoint($('mapStops').querySelector(':checked').value)
+  if(travelBlock(target))return paintMap()
+  arriveOnFoot(target)
+  game.party?.arrived()
+  $('atlas').hidden=true
+  resumeGame()
+}
 let paper=null,fromMenu=false,coastRings=null
 function paintMap(){
   const sheet=$('chart')
@@ -31,7 +92,7 @@ function paintMap(){
     set(x,z,0,()=>{
       g.scale(scale,scale)
       const ink='#2e505b',warm='#b0523b'
-      disk(.25,.37,4.23,'#1b55524d');disk(0,0,4.18,'#fff3d7')
+      disk(.25,.37,4.23,'#1b55524d');disk(0,0,4.18,'#faf9f4')
       if(id==='teahouse'){
         g.beginPath();g.arc(1.27,.12,.83,0,TAU);line(ink,.54)
         path([[-1.99,-.87],[1.41,-.87],[1,1.45],[-1.58,1.45]],true);fill(ink)
@@ -64,12 +125,43 @@ function paintMap(){
   const friends=party?.live&&!party.play.quiet?[...party.visitors.values()].filter(p=>
     p.id!==party.myId&&p.point&&!(hiding&&match.players.includes(p.id))):[]
   const lettering=[]
+  const list=$('mapStops'),choice=list.querySelector(':checked'),id=choice.value
+  const block=travelBlock(mapPoint(id)),t=bayLabel
+  const go=$('goSpot'),place=choice.parentElement.lastChild.textContent
+  const action=t('Go to '+place,place+'까지 순간이동')
+  go.disabled=!!block
+  if(go.textContent!==action)go.textContent=action
+  const note=block||(Object.hasOwn(playgrounds,id)?
+    (party?.live?t('Open G to play with friends.','G에서 친구와 한 판 시작해요.'):t('Visit now or play in a shared room.','혼자 둘러보고, 함께 걷기에서 놀아요.')):
+    id==='boat'&&!alongside()?t('The boat is out. You can visit the pier.','배가 나가 있어요. 선착장으로 이동해요.'):
+    t('Only you will move.','나만 이곳으로 이동해요.'))
+  if($('travelNote').textContent!==note)$('travelNote').textContent=note
+  function pins(X,Z,wide=false){
+    mapPins.length=0
+    g.save()
+    g.textAlign='center';g.textBaseline='middle'
+    g.font='730 9px "Wanted Sans",sans-serif'
+    mapStops().forEach(([key,,,du,dv],i)=>{
+      const selected=id===key
+      if(wide&&!selected)return
+      const [x,z]=mapPoint(key),a=X(x),b=Z(z),u=a+du,v=b+dv
+      const ink=selected?'#304f71':'#466582',light=selected?'#ffdaa3':'#faf9f4'
+      route([[a,b],[u,v]],ink,1.35);disk(a,b,1.93,ink);disk(a,b,1,light)
+      disk(u,v,selected?9.2:7.6,light);disk(u,v,selected?7.72:7,ink)
+      if(!selected)disk(u,v,6.25,light)
+      g.fillStyle=selected?light:ink
+      g.fillText(i+1,u,v+.45)
+      lettering.push([u,v,9])
+      mapPins.push([u,v,list.children[i].firstChild])
+    })
+    g.restore()
+  }
   function markFriends(X,Z,u,v){
     if(!friends.length)return
     const occupied=[[u,v,7],...lettering],tags=[]
     g.save()
     g.textAlign='center';g.textBaseline='middle'
-    g.font='600 5.1px system-ui,sans-serif'
+    g.font='650 5.95px "Wanted Sans",sans-serif'
     for(const p of friends){
       const a=X(p.point[0]),b=Z(p.point[2])
       const w=min(21,g.measureText(p.name).width*.5)+3.4
@@ -105,7 +197,7 @@ function paintMap(){
     const point=([x,z])=>[X(x),Z(z)]
     const ink='#20485a',cream='#fff6de'
     const sea=g.createLinearGradient(0,0,20,283)
-    sea.addColorStop(0,'#a2d8ce');sea.addColorStop(1,'#61adbf')
+    sea.addColorStop(0,'#bcd8e5');sea.addColorStop(1,'#95bbd4')
     g.fillStyle=sea;g.fillRect(-1,-6,322,290)
     for(let j=0;j<384;j++){
       const x=320*hash(j,624),z=284*hash(j,282)
@@ -113,7 +205,7 @@ function paintMap(){
     }
     const coast=coastRings[0].map(point)
     for(const [col,w] of [['#b7e5db',11],['#e3f2db',6.4],[cream,3.1]])route(coast,col,w)
-    const colors=['#f2dbaa','#e2d69c','#cbce8c','#abc586','#94b57f','#80a478']
+    const colors=['#f2dbaa','#dfdaba','#ccd4b1','#afc7ae','#97b8a5','#83a999']
     for(let i=0;i<coastRings.length;i++){
       path(coastRings[i].map(point),true);fill(colors[i]);line('#62886d51',.39)
     }
@@ -139,6 +231,7 @@ function paintMap(){
     g.setLineDash([1.5,2.6]);route([[bx,bz],[u,v]],'#2e6575ad',.58);g.setLineDash([])
     disk(bx,bz,3.46,cream);disk(bx,bz,2.65,'#814535');disk(bx,bz,1.61,'#ffd264')
     if(skiff.anchored&&hypot(u-X(skiff.x),v-Z(skiff.z))>9)vignette(X(skiff.x),Z(skiff.z),'boatIcon',1.15)
+    pins(X,Z,true)
     markFriends(X,Z,u,v)
     locator(u,v)
     set(299,12,0,()=>{
@@ -157,22 +250,22 @@ function paintMap(){
     // map coordinates so a right turn also turns clockwise on the paper.
     g.save();g.translate(320,0);g.scale(-1,1)
     const sky=g.createLinearGradient(0,178,0,250)
-    sky.addColorStop(0,'#a6d8ce');sky.addColorStop(1,'#70b3c4')
+    sky.addColorStop(0,'#c2deea');sky.addColorStop(1,'#94b8d2')
     g.fillStyle=sky;g.fillRect(-1,-6,322,290)
     for(let j=0;j<184;j++){
       const x=320*hash(j,624),z=176+121*hash(j,282)
       route([[x,z],[x+2,z-.2],[x+3.64,z+.4],[x+7.1,z]],'#edfff577',.4+.31*hash(j,568))
     }
     const coast=Array.from({length:321},(_,x)=>[x,x>=194&&x<234?213:bay(x)])
-    for(const [c,w] of [['#b5e3d3',8],['#e2f2de',3.3],['#f8f6de',.85]])route(coast,c,w)
+    for(const [c,w] of [['#d6e7ec',8],['#ebf1f3',3.3],['#fffcf0',.85]])route(coast,c,w)
     path([[-2,-6],[322,-6],[322,179],...coast.slice().reverse(),[-2,175]],true)
     const land=g.createLinearGradient(0,0,0,207)
-    land.addColorStop(0,'#95b984');land.addColorStop(.54,'#c1cf98');land.addColorStop(.86,'#d9d8a7');land.addColorStop(1,'#f0dda9')
+    land.addColorStop(0,'#9dbdae');land.addColorStop(.54,'#c6d7bf');land.addColorStop(.86,'#e0dfc8');land.addColorStop(1,'#efdec3')
     fill(land)
     g.save();g.clip()
     for(let j=0;j<310;j++){
       const x=320*hash(j,376),z=214*hash(j,166),r=5+23*hash(j,186)
-      disk(x,z,r,['#fdf1c411','#5a916616','#bdd18431'][j%3])
+      disk(x,z,r,['#fefaf118','#65978a16','#c9dfc631'][j%3])
     }
     // Hand-drawn elevation contours.
     for(let j=0;j<22;j++){
@@ -181,11 +274,11 @@ function paintMap(){
         const z=j*10.1-7+9*noise(x*.024,j*.29)+2.9*sin(j+x*.076)
         p.push([x,z])
       }
-      route(p,'#61876633',.322)
-      route(p.map(([x,z])=>[x,z+.458]),'#fff7dc47',.329)
+      route(p,'#64897636',.322)
+      route(p.map(([x,z])=>[x,z+.458]),'#fffbf347',.329)
     }
     for(let j=0;j<13;j++){
-      route(coast.slice(44,188).map(([x,z])=>[x,z-j-.471]),'#f7e6be',1.093)
+      route(coast.slice(44,188).map(([x,z])=>[x,z-j-.471]),'#f4e4cf',1.093)
     }
     g.restore()
     // The railway and timber jetty read as part of the shore.
@@ -197,7 +290,7 @@ function paintMap(){
     for(let a=0;a<2;a++)for(const r of routes){
       if(r.i===5)continue
       const base=r.i>=10?2.62:4.21
-      route(r.points.map(q=>[q.x,q.z]),a?'#fff5d7':'#ba9f786b',base+(a?0:.97))
+      route(r.points.map(q=>[q.x,q.z]),a?'#fffaf2':'#ba9f786b',base+(a?0:.97))
     }
     // The path across the sand follows a row of lightly pressed footprints.
     for(let j=2;j<routes[5].length-1;j+=2.666){
@@ -215,9 +308,9 @@ function paintMap(){
     route(bridgeEnds,'#edd6ac',3.985)
     function crown(x,z,r,k){
       disk(x+.66,z+1,r*.91,'#345f513f')
-      disk(x,z,r,['#537b55','#517360','#4f8564','#58805c'][k%4])
-      disk(x-.39,z-.612,r*.816,['#8aaa60','#79a16d','#8fb16d','#82b074'][k%4])
-      disk(x-.816,z-1,r*.344,'#d1db8f80')
+      disk(x,z,r,['#688f83','#55776e','#659086','#5f8879'][k%4])
+      disk(x-.39,z-.612,r*.816,['#94b6a1','#81a597','#a4bfa0','#97b9a3'][k%4])
+      disk(x-.816,z-1,r*.344,'#e0e6be80')
     }
     for(let i=0;i<1240;i++){
       const x=320*hash(i,274),z=218*hash(i,512)
@@ -229,7 +322,7 @@ function paintMap(){
       const w=h.w*.81,d=h.d*.73
       g.fillStyle='#6b694864';g.fillRect(1.24-w*.5,1.87-d*.5,w,d)
       g.fillStyle='#fff2cf';g.fillRect(-w*.5,-d*.5+.7,w,d)
-      g.fillStyle=h.type==='tea'||h.type==='celadon'?'#32878a':['#656d77','#577287','#b37051','#7b8a85'][j%4]
+      g.fillStyle=h.type==='tea'||h.type==='celadon'?'#477d8b':['#5c6f87','#6e8ba2','#b47e63','#708c8f'][j%4]
       g.fillRect(-w*.56,-d*.57,w*1.12,d*1.09)
       g.fillStyle='#ffedba5e';g.fillRect(-w*.56,-d*.57,w*1.12,d*.527)
       route([[-w*.56,-.04],[w*.56,-.04]],'#4a5c61',.306)
@@ -277,7 +370,7 @@ function paintMap(){
     }
     g.restore()
     g.textAlign='center';g.textBaseline='middle'
-    g.font=prefs.language==='ko'?'600 5.5px "Apple SD Gothic Neo","Malgun Gothic",sans-serif':'600 5.2px system-ui,sans-serif'
+    g.font='620 6.24px "Wanted Sans",sans-serif'
     for(const [x,z] of buoyLine)disk(320-x,z,.66,'#fff0bf')
     for(const r of visitorRooms)vignette(320-r.h.x,r.h.z,r.tea?'teahouse':'studio',1.22)
     for(const b of BERTHS){
@@ -293,8 +386,7 @@ function paintMap(){
     }
     g.textAlign='center'
     g.fillStyle='#26586c'
-    g.font='5px Georgia,serif'
-    g.fillText('A F T E R G L O W',235,233)
+    g.font='660 6px "Wanted Sans",sans-serif'
     set(293,21,0,()=>{
       disk(0,0,11.5,'#fff3d8d1');g.beginPath();g.arc(0,0,9.8,0,TAU);line('#6c796b',.303)
       g.fillText('N',0,-6.46)
@@ -333,7 +425,7 @@ function paintMap(){
   // Lettering is drawn after the cached base. Near a landmark shift
   // its name just enough to keep the locator and the words separate.
   g.textAlign='center';g.textBaseline='middle'
-  g.font=prefs.language==='ko'?'600 6px "Apple SD Gothic Neo","Malgun Gothic",sans-serif':'600 5.77px system-ui,sans-serif'
+  g.font='660 6.86px "Wanted Sans",sans-serif'
   function label(text,u,v){
     const w=g.measureText(text).width/2
     if(abs(u-(320-x))<w+6&&abs(v-eye.z)<10){
@@ -341,8 +433,8 @@ function paintMap(){
       v=clamp(eye.z+dz*10.4,1,254)
     }
     if(friends.length)lettering.push([u,v,w])
-    g.lineWidth=1.81;g.strokeStyle='#fff3d7'
-    g.strokeText(text,u,v);g.fillStyle='#1f383f';g.fillText(text,u,v)
+    g.lineWidth=1.81;g.strokeStyle='#faf9f4'
+    g.strokeText(text,u,v);g.fillStyle='#283f5a';g.fillText(text,u,v)
   }
   const offsets=[[-28,-3.2],[3,12.2],[-.25,14.2],[.23,14.32],[-1,-9.73],[-1.72,9.41],[2.2,13.26],[5.54,12.62],[2.91,-11],[3.53,-12.9]]
   for(const [i,p] of places.entries()){
@@ -350,6 +442,7 @@ function paintMap(){
   }
   label(tr('hillStation'),320-HILL_STOP,5)
   label(tr('fishingPier'),320-210.5,241.7)
+  pins(a=>320-a,b=>b)
   markFriends(a=>320-a,b=>b,320-x,eye.z)
   locator(320-x,eye.z)
 }
@@ -358,7 +451,16 @@ function openMap(inMenu=false){
   fromMenu=inMenu
   if(!inMenu)openMenu()
   $('menu').hidden=true;$('atlas').hidden=false
+  const list=$('mapStops'),current=list.querySelector(':checked')?.value||'fish'
+  list.replaceChildren(...mapStops().map(([key,name,place],i)=>{
+    const row=document.createElement('label'),radio=document.createElement('input'),where=document.createElement('span')
+    Object.assign(radio,{type:'radio',name:'outing',value:key,checked:key===current})
+    where.textContent=place
+    row.append(radio,name,where)
+    return row
+  }))
   paintMap()
+  revealStop()
   $('fold').focus({preventScroll:true})
 }
 function closeMap(fromKey=false){

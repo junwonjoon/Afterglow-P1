@@ -107,7 +107,7 @@ function bindLobby(){
     if(!party?.live)return
     const {play,host,myId}=party,r=play.state,mode=r?.mode||$('gameKind').value
     const joined=r?.players.includes(myId),running=!!r?.at
-    text('gameTitle',r?play.title(mode)+(running?t(' · In play',' · 놀이 중'):t(' · Invitation',' · 참여 모집 중')):t('Play a game','한 판 놀기'))
+    text('gameTitle',r?roundTitle(mode)+(running?t(' · In play',' · 놀이 중'):t(' · Invitation',' · 참여 모집 중')):t('Play a game','한 판 놀기'))
     $('chooseGame').hidden=!host||!!r
     $('hideTime').hidden=!host||!!r||mode!=='hide'
     const rule=mode==='tag'?t('75 seconds at the well. Press E within 1.25 m to tag. After a tag, everyone gets 3 seconds to move.',

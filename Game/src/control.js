@@ -491,6 +491,9 @@ function bindControls(){
   $('unfold').onclick=()=>openMap(true)
   $('fold').onclick=()=>closeMap()
   $('restToggle').onchange=paintMap
+  $('mapStops').onchange=paintMap
+  $('chart').onclick=pickPin
+  $('goSpot').onclick=visitSpot
   $('atlas').onclick=e=>{if(e.target===$('atlas'))closeMap()}
   $('dismiss').onclick=$('resume').onclick=()=>resumeGame()
   $('backHome').onclick=goHome
@@ -538,8 +541,9 @@ function bindControls(){
     if(game.party?.play?.quiet&&['KeyM','KeyP','KeyO'].includes(k)){e.preventDefault();return}
     if(!$('atlas').hidden){
       if(k==='Tab'){
-        e.preventDefault()
-        ;(document.activeElement===$('fold')?$('restToggle'):$('fold')).focus({preventScroll:true})
+        const last=$('goSpot').disabled?$('mapStops').querySelector(':checked'):$('goSpot')
+        if(e.shiftKey&&document.activeElement===$('fold')){e.preventDefault();last.focus()}
+        else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();$('fold').focus()}
       }
       if(k==='Escape'||k==='KeyM'){e.preventDefault();if(!e.repeat)closeMap(true)}
       return
@@ -642,6 +646,7 @@ function bindControls(){
   })
   window.addEventListener('resize',()=>{
     resetPacing(.5);resize()
+    if(!$('atlas').hidden)revealStop()
     if(game.phase==='title'||game.phase==='preferences')titleView()
   })
   canvas.addEventListener('webglcontextlost',e=>{

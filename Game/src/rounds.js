@@ -5,11 +5,20 @@ const playgrounds={
   tag:{bounds:[118,111,150,131],start:[135,121]},
   freeze:{bounds:[56,197,92,208],start:[88,202]}
 }
+function roundTitle(mode){
+  return $('gameKind').querySelector('[value="'+mode+'"]').text
+}
 function roundSpot(mode,i){
   const [x,z]=playgrounds[mode].start
   if(mode==='freeze')return [x,z-3+2*i,-PI/2]
   const offset=[[-1.8,0],[1.8,0],[0,-1.8],[0,1.8]][i]
   return [x+offset[0],z+offset[1],atan2(-offset[0],-offset[1])]
+}
+function arriveOnFoot([x,z,yaw,pitch=-.102]){
+  const foot=heightAt(x,z)
+  seatShift=pat=pastimes.skip=null;wavedAt=-10
+  Object.assign(eye,{x,z,yaw,foot,lift:1.6,y:foot+1.6,pitch})
+  clearInput();settleStride();touchWalk()
 }
 function inField(mode,x,z){
   const [a,b,c,d]=playgrounds[mode].bounds
@@ -38,7 +47,7 @@ function validRound(r){
 function sharedGames(s,publish){
   const t=bayLabel,now=()=>Math.round(game.age*1000)
   let state=null,engine=null,serial=0,request=0,consent=0,entered=0,ack=0,penalty=0,stepLeft=0,signal=''
-  const outside=new Map()
+  const outside=new Map(),stumbles=new Map()
   const playing=id=>!!state?.at&&state.players.includes(id)
   const active=()=>playing(s.myId)&&entered===state.id
   const quiet=()=>active()&&state.mode==='hide'
@@ -47,15 +56,14 @@ function sharedGames(s,publish){
   const available=()=>!game.seat&&!game.ride&&!game.sailing&&!game.fishing&&!gait.air&&!gait.swimming&&
     !gait.crossing&&!skiff.transfer&&!document.hidden&&!$('wardrobe').open&&$('atlas').hidden
   const name=id=>s.visitors.get(id)?.name||'…'
-  const title=mode=>mode==='tag'?t('Tag','술래잡기'):mode==='hide'?t('Hide and seek','숨바꼭질'):t('Red light, green light','무궁화 꽃이 피었습니다')
   function send(kind,value){
     const id=state?.id
     if(s.host)input(0,id,kind,value)
     else s.send(0,['round',id,kind,value])
   }
-  function update(){
-    publish(['round',state])
-    receive(state)
+  function update(next=state){
+    publish(['round',next])
+    receive(next)
   }
   function propose(mode,wait){
     if(!s.host||state||!Object.hasOwn(playgrounds,mode)||![25,40].includes(wait)||!available())return false
@@ -137,11 +145,49 @@ function sharedGames(s,publish){
     if(id===null)miss(state.id)
     else send('touch',id)
   }
+  // Compare confirmed results on both sides of the room. A late joiner
+  // sees the current role, without replaying an old tag or discovery.
+  let exchange=null
+  function gesture(id){
+    const t=now()
+    if(exchange){
+      const age=t-exchange.at
+      if(age>=1350)exchange=null
+      else if(id===exchange.from||id===exchange.to){
+        const reaching=id===exchange.from
+        return {kind:reaching?'reach':exchange.kind,aim:reaching?s.visitors.get(exchange.to)?.point:null,
+          strength:step(0,210,age)*step(reaching?790:1350,reaching?415:870,age)}
+      }
+    }
+    if(!playing(id))return null
+    if(state.mode==='hide'&&id===state.leader){
+      const left=state.at+state.wait*1000-t
+      if(left>0)return {kind:'count',strength:step(0,360,left)}
+    }
+    if(stopped()){
+      const age=t-stumbles.get(id)
+      const strength=step(0,140,t-state.cue[1])*step(0,180,state.cue[2]-t)
+      if(age>=0&&age<760)return {kind:'stumble',strength,progress:age/760}
+      return {kind:'freeze',strength}
+    }
+    return null
+  }
   function receive(next){
     if(!validRound(next)||next.id<serial||!state&&next.id===serial)return
     if(state&&(state.id!==next.id||state.mode!==next.mode||state.wait!==next.wait||state.at&&state.at!==next.at))return
     serial=next.id
     const invited=!state||state.id!==next.id
+    if(invited||!next.at)exchange=null
+    else if(state.at&&next.mode==='tag'&&state.leader!==next.leader){
+      exchange={from:state.leader,to:next.leader,kind:'tagged',at:next.guard-VillagePlay.protection}
+    }else if(state.at&&next.found.length>state.found.length){
+      const win=next.mode==='freeze'
+      exchange={from:win?null:next.leader,to:next.found.at(-1),kind:win?'finish':'found',at:now()}
+    }
+    if(next.cue){
+      if(!next.slips.length)stumbles.clear()
+      for(const id of next.slips)if(!stumbles.has(id))stumbles.set(id,now())
+    }
     state=next
     if(next.end||entered&&!playing(s.myId)){
       if(entered){
@@ -153,21 +199,19 @@ function sharedGames(s,publish){
         clearInput()
       }
       consent=entered=ack=penalty=stepLeft=0;signal=''
-      if(next.end){state=engine=null;outside.clear()}
+      if(next.end){state=engine=null;outside.clear();stumbles.clear()}
       s.event('round')
       return
     }
-    if(invited&&!next.at&&!s.host)bayNotice(title(next.mode)+t(' · Press G to join',' · G를 눌러 참여해요'))
+    if(invited&&!next.at&&!s.host)bayNotice(roundTitle(next.mode)+t(' · Press G to join',' · G를 눌러 참여해요'))
     if(playing(s.myId)&&entered!==next.id){
       // A host can't move or silence someone who didn't accept this round.
       if(consent!==next.id||!available())return withdraw()
       entered=next.id
       if(quiet()&&(s.me.mic||s.asking))s.mute()
       s.event('playStart')
-      seatShift=pat=pastimes.skip=null
-      const [x,z,yaw]=roundSpot(next.mode,next.players.indexOf(s.myId)),foot=heightAt(x,z)
-      Object.assign(eye,{x,z,yaw,foot,lift:1.6,y:foot+1.6,pitch:-.102})
-      clearInput();settleStride();touchWalk();refreshHud(true)
+      arriveOnFoot(roundSpot(next.mode,next.players.indexOf(s.myId)))
+      refreshHud(true)
     }
     if(active()&&next.cue&&next.cue[0]!==ack){
       ack=next.cue[0]
@@ -195,8 +239,7 @@ function sharedGames(s,publish){
       state.slips.push(id)
       update()
     }else if(result==='accepted'&&state.mode==='freeze'&&x<=60&&!stopped()){
-      state.found=[id];state.end='finish'
-      update()
+      update({...state,found:[id],end:'finish'})
     }
   }
   function judge(){
@@ -218,10 +261,8 @@ function sharedGames(s,publish){
     const claim=engine.resolve(clock)
     if(!claim)return
     if(!claim.ok)return miss(state.id,claim.from)
-    if(state.mode==='tag'){state.leader=engine.leader;state.guard=clock+VillagePlay.protection}
-    else state.found.push(claim.to)
-    state.end=engine.over
-    update()
+    if(state.mode==='tag')update({...state,leader:engine.leader,guard:clock+VillagePlay.protection,end:engine.over})
+    else update({...state,found:[...state.found,claim.to],end:engine.over})
   }
   function status(){
     const el=$('roundHUD'),clock=now(),remaining=at=>Math.max(0,ceil((at-clock)/1000))
@@ -231,7 +272,7 @@ function sharedGames(s,publish){
       message=t('Return to the play area','놀이 장소로 돌아오세요')
       detail=t('After 3 seconds outside you’ll leave the game.','3초 동안 밖에 있으면 놀이에서 빠져요.')
     }else if(clock<state.at){
-      message=title(state.mode)
+      message=roundTitle(state.mode)
       detail=t('Starting in ','시작까지 ')+remaining(state.at)+t('s','초')
     }else if(state.mode==='freeze'){
       cue=red?'stop':'go'
@@ -274,7 +315,7 @@ function sharedGames(s,publish){
     status()
   }
   function draw(){
-    if(!active())return
+    if(!state?.at||!active()&&state.mode==='hide')return
     if(state.mode!=='freeze'){
       const [l,b,r,t]=playgrounds[state.mode].bounds
       for(let x=l;x<=r;x+=2)for(const z of [b,t])if(near(x,z)<9)marker(x,z)
@@ -301,7 +342,7 @@ function sharedGames(s,publish){
       face([b,a,c],i%2?color:cream,BORE_LIGHT)
     }
   }
-  return {propose,join,start,withdraw,leave,input,receive,sample,miss,touch,frame,draw,playing,title,
+  return {propose,join,start,withdraw,leave,input,receive,sample,miss,touch,frame,draw,playing,gesture,
     get state(){return state},get active(){return active()},get quiet(){return quiet()},
     get locked(){return active()&&(now()<state.at||counting()||stopped()&&state.slips.includes(s.myId))}}
 }

@@ -4,7 +4,7 @@ in vec2 screen;
 uniform sampler2D cloudTex,bayTex;
 uniform float mirrorStrength;
 uniform vec4 boatWake,meteor;
-uniform vec3 ripples[4],splash[2],fishWave;
+uniform vec3 ripples[4],splash[2],fishWave[4];
 out vec4 outColor;
 float stars(vec2 pos, float density,float threshold,float size){
   vec2 uv=pos*density,cell=floor(uv);
@@ -203,9 +203,10 @@ vec3 ocean(vec3 ray,float heading,vec3 sky){
     float churn=exp(-square(across/.68))*smoothstep(2.6,3.6,behind)*(1.-smoothstep(3.,9.,behind));
     color=mix(color,vec3(.78,.96,1.)*(1.-.54*night),(.82*eddy+.52*churn)*broken*abs(boatWake.w));
   }
-  if(fishWave.z>=0.&&fishWave.z<1.9&&t<19.){
-    float r=length(p-fishWave.xy)+.028*(high-.5);
-    float age=fishWave.z;
+  if(t<24.&&fishWave[0].z>=0.)for(int i=0;i<4;i++){
+    float age=fishWave[i].z;
+    if(age<0.)break;
+    float r=length(p-fishWave[i].xy)+.028*(high-.5);
     float ring=r-.062-age*(1.014-.125*age);
     float light=exp(-square(ring/.04))+.56*exp(-square((ring+.21)/.027));
     color+=vec3(.52,.71,.76)*light*(.41+.55*wave)*(1.-smoothstep(.07,1.89,age))*(1.-night*.45);

@@ -1,7 +1,5 @@
 /* Room and wardrobe */
 .smallOutline,.bayAction,#partyHUD button{display:inline-flex;align-items:center;justify-content:center;gap:9px}
-.bayAction{background:var(--milk);color:#183452;text-shadow:none;font-weight:600}
-.bayAction:hover{background:#ffdfb3;color:#202942}
 #partyHUD,#seaNotice{position:fixed;z-index:2;box-shadow:0 3px 14px #0c1d3222;background:#0d233dd9;backdrop-filter:blur(12px);border:1px solid #e8eee644;border-radius:40px}
 #menu:not([hidden])~#partyHUD,#atlas:not([hidden])~#partyHUD{display:none}
 #partyHUD{right:82px;top:24px;display:flex;align-items:center}
@@ -11,14 +9,8 @@
 #partyPanel.pending,#partyMic[aria-pressed=true],#toggleMic[aria-pressed=true]{background:#ffe2ae;color:#163848}
 #partyHUD button:is(.pending,[aria-pressed=true]) kbd{color:inherit;border-color:#1b3a5666}
 #seaNotice{top:77px;right:30px;max-width:min(435px,90vw);padding:11px 18px;pointer-events:none;font-size:14px;line-height:1.55}
-.bay{padding:0;border-radius:24px;border:1px solid #e1e8f737;background:linear-gradient(144deg,#1e405b,#10233c 79%);color:var(--milk);box-shadow:0 22px 84px #040f235e;width:min(468px,94vw);max-height:93dvh;overflow:auto;scrollbar-width:thin}
-.bay::backdrop{background:#0a183959;backdrop-filter:blur(8px)}
-.inset,#wardrobe{padding:clamp(18px,3vh,31px) clamp(20px,2.6vw,32px)}
+.bay{padding:0;max-height:93dvh;overscroll-behavior:contain}
 .bayHeading,.bayRow,.guest,.request,#roster .bayRow{display:flex;align-items:center;gap:12px;justify-content:space-between}
-.bayHeading{margin-bottom:18px}
-.bayHeading h2{letter-spacing:0;line-height:1.15;font-size:clamp(29px,3.9vh,36px)}
-.kicker{font-size:11px;font-weight:650;text-transform:uppercase;color:var(--gold);letter-spacing:.19em;margin-bottom:6px}
-.bay .circle{height:37px;width:37px}
 #social{max-height:92.5dvh;overflow:auto;overscroll-behavior:contain}
 #social .inset{padding:clamp(14px,3vh,30px) var(--pad) clamp(13px,2.6vh,24px)}
 #social .bayHeading{margin-bottom:clamp(12px,2vh,20px)}
@@ -29,8 +21,6 @@
 }
 #social .smallOutline{background:#fff9;border-color:transparent;font-weight:595}
 #social .bayAction,#social .smallOutline{white-space:normal;line-height:1.35}
-#social .bayText{color:var(--ink);border-radius:7px}
-#social input:not([type=range]){color:var(--ink);background:#fff9;border-color:#587696;min-height:44px;font-size:16px}
 #social #nickname,#chooseLook{height:clamp(46px,5.9vh,52px)}
 #social .field span,#social .note,#social summary,#social .guest small,#social output{font-size:.875rem;color:var(--ink)}
 #social .field span{font-weight:600}
@@ -64,19 +54,19 @@
   #social #micNotice{padding-top:12px;margin-bottom:7px}
 }
 .bay p{margin:14px 0;line-height:1.55;font-size:15px}
-.bay .note,.field span,.guest small,.bayStatus{color:#c6d8e5;font-size:13px;line-height:1.55}
+.bay .note,.field span,.guest small,.bayStatus{color:var(--ink);font-size:14px;line-height:1.55}
 .bay :disabled{opacity:.66;cursor:default}
-.bay summary{cursor:pointer;font-size:14px;color:#d3e2ee;text-align:center;padding:14px 0 0}
+.bay summary{cursor:pointer;font-size:14px;color:var(--ink);text-align:center;padding:14px 0 0}
 .bay summary:hover,.bayText:hover{color:var(--gold);text-decoration:underline}
 .bay .field{display:block;flex:1;min-width:0}
 #quay .bayRow{align-items:flex-end;margin-bottom:6px}
-.bay input:not([type=range]){background:#0c1c344f;border:1px solid #accada6b;padding:10px 13px;cursor:text;user-select:text;border-radius:9px;width:100%;height:42px;min-width:0;margin-top:6px}
+.bay input:not([type=range]){background:#fff9;border:1px solid #587696;color:var(--ink);font-size:16px;min-height:44px;padding:10px 13px;cursor:text;user-select:text;border-radius:9px;width:100%;height:42px;min-width:0;margin-top:6px}
 .smallOutline,.bayAction,.bayText{font-size:14px;white-space:nowrap;min-height:37px}
 .smallOutline{padding:9px 14px;border:1px solid #bcd4e757;border-radius:10px;min-height:42px}
 .smallOutline svg{width:18px}
 .bayAction{width:100%;font-size:15px;min-height:44px;border-radius:11px;padding:10px 16px}
 .bay .line{gap:10px;font-size:14px;min-height:46px}
-.bayText{color:#ffddae}
+.bayText{color:var(--ink);border-radius:8px}
 .bay .bayStatus{font-size:14px;margin:9px 0 0;text-align:center;color:#ffe1b7}
 .bay :is(.bayStatus,#lookStatus):empty{display:none}
 #pasteLink .smallOutline{width:100%;margin-top:9px}
@@ -113,28 +103,81 @@
 #voiceDetail{margin:0 0 16px}
 #gathered>.bayRow>*{flex:1}
 #exitChoice{margin-top:5px}
-#wardrobe{width:min(750px,94vw)}
-.tailor{display:grid;grid-template-columns:minmax(0,.91fr) minmax(255px,1fr);gap:clamp(18px,3vw,36px);align-items:stretch}
-#mirror{border-radius:17px;position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,#ffeed3 0%,transparent 65%),linear-gradient(#89b9cb,#ffe4ba 73%,#e4b58e)}
-#mirror::before{content:"";position:absolute;bottom:14%;left:21%;width:58%;height:5%;background:radial-gradient(ellipse,#66443961,#83584800 72%);z-index:-1}
-#doll{display:block;width:100%;height:calc(100% - 44px);position:absolute;touch-action:none;cursor:grab}
+/* Keep the mirror and the decision to wear the outfit in view. */
+#wardrobe{
+  width:min(786px,93vw);height:min(94dvh,752px);
+  padding:clamp(13px,2.7vh,26px) var(--pad)
+}
+#wardrobe[open],.tailorChoices{display:flex;flex-direction:column;gap:clamp(9px,1.8vh,18px)}
+.tailor{
+  flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,.94fr) minmax(260px,1fr);
+  grid-template-rows:minmax(0,1fr);gap:clamp(15px,3vw,32px)
+}
+#mirror{
+  position:relative;overflow:hidden;border-radius:15px;
+  background:linear-gradient(#bcd4e8,#fcebd9 61%,#e9e4d5 80%)
+}
+.coastView,#doll{position:absolute;inset:0 0 44px;width:100%;height:calc(100% - 44px)}
+.coastView svg{position:absolute;width:100%;height:36%;bottom:9%;stroke:none}
+.coastView::before{
+  content:"";position:absolute;bottom:33%;right:12%;width:11%;aspect-ratio:1;border-radius:50%;background:#ffcc8e
+}
+.coastView::after{
+  content:"";position:absolute;top:var(--ground,92%);left:50%;transform:translate(-50%,-50%);
+  width:32%;height:4%;border-radius:50%;background:#78624b30
+}
+#mirror.portrait .coastView::after{display:none}
+#doll{touch-action:none;cursor:grab}
 #doll:active{cursor:grabbing}
-#spin{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:space-around;background:#203a50ee;border-radius:40px;padding:2px 6px;gap:6px;white-space:nowrap}
-#spin button{padding:3px 7px;font-size:20px}
-#spin #zoomLook{font-size:13px;min-width:63px}
-.tailorChoices .bayRow select,.tailorChoices .bayRow input{flex:1;min-width:90px;margin:0}
-#lookDetails summary{text-align:left;font-size:13px;padding-top:10px}
-#lookDetails .bayRow{margin-top:6px}
+#spin{
+  position:absolute;inset:auto 0 0;display:flex;align-items:center;justify-content:center;
+  background:#fffaf0cf;gap:12px;font-size:.91rem;font-weight:635
+}
+#spin button{display:grid;place-items:center;width:44px;height:44px;border-radius:10px}
+#spin #zoomLook{width:auto;min-width:78px}
+#spin svg,#shuffleLook svg{width:19px;height:19px;flex:none}
+.tailorChoices{min-width:0;min-height:0}
+.fittings{
+  flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:#57749373 transparent;scroll-padding-block:6px
+}
+.fittings label,.fittings button{cursor:pointer}
+.fittings .line{font-size:.94rem;gap:5px;min-height:44px}
+.fittings .bayRow{gap:8px}
+.fittings .bayRow .line,.fittings .bayRow input{flex:1;min-width:0;margin:0}
+.fittings .bayRow .line{background:#fff9;border-radius:10px;padding-inline:9px 0;gap:0}
+.fittings .bayRow svg{width:19px;flex:none}
+#wardrobe #preset{text-align:left;text-align-last:left;flex:1;min-width:0;max-width:100%;padding-left:8px}
+.fittings button{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:620;min-height:44px;padding:0 7px}
 #swatches{margin-top:7px}
-#swatches label{display:flex;align-items:center;justify-content:space-between;gap:9px;border-bottom:1px solid #c6ddee24;min-height:clamp(31px,4.85vh,40px);font-size:14px}
-#swatches select{margin-left:auto;background:transparent;text-align:right;border:0;padding:4px;max-width:63%}
-#swatches i{width:15px;height:15px;box-shadow:0 0 0 1px #eee5ca58;border-radius:50%;order:1}
-#keepLook{margin-top:12px}
-.bay button:focus-visible,.bay select:focus-visible,.bay input:focus-visible,#doll:focus-visible,.bay summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#swatches label{border-bottom:1px solid var(--rule)}
+#swatches select{margin-left:auto;max-width:64%;width:auto}
+#swatches i{width:16px;height:16px;border:1px solid #38587461;border-radius:50%;order:-1;flex:none;margin-right:3px}
+#lookDetails summary{
+  position:relative;min-height:44px;font-size:.9rem;font-weight:620;
+  padding:6px 22px 6px 10px;text-align:left;color:#2d4965;background:#f9f8f4bf;border-radius:9px;margin-block:6px
+}
+#lookDetails summary::after{right:10px}
+#lookCode{font-variant-numeric:tabular-nums}
+#wardrobe #lookStatus{font-size:.875rem;line-height:1.4;margin:0;text-wrap:pretty}
+#wardrobe #keepLook{font-size:1rem;flex:none;white-space:normal}
+#wardrobe :is(button,select,summary,#doll):focus-visible{outline-offset:-2px}
+@media(max-width:665px) and (min-height:501px),(max-width:534px){
+  #wardrobe{width:min(93vw,456px);height:min(94dvh,1010px)}
+  .tailor{grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(152px,31dvh,323px) minmax(0,1fr);gap:12px}
+}
+@media(max-height:650px){
+  #wardrobe{--pad:15px;height:96dvh;padding-block:9px}
+  #wardrobe[open],.tailorChoices,.tailor{gap:8px}
+  #wardrobe #keepLook{min-height:44px}
+}
+@media(max-height:460px) and (max-width:534px){
+  #wardrobe{overflow:auto}
+  .tailor{flex-basis:337px;flex-shrink:0}
+}
 @media(max-width:665px){
-  .tailor{grid-template-columns:1fr}
-  #mirror{height:233px}
   #partyHUD{top:auto;right:12px;bottom:14px}
+  #roundHUD:not(.counting){bottom:71px;font-size:14px;padding:8px 14px}
   .bay .line select{min-width:90px;max-width:63%}
   #seaNotice{top:65px;right:12px}
 }

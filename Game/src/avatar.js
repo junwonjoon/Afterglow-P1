@@ -2,13 +2,17 @@
 // All looks share the same eye, hip, hand and sole positions. Local adapters
 // use the village's own geometry, skin expression, jacket and limb routines.
 function dressWalker(look,direction=0,greet=0,sway=0,blink=false,far=false,
-    {fold=0,lift=0,stride=0,pitch=0,headTurn=0,jump=0,land=0,rig,sip,pet,stroke,toss,grips,steer=0}={}){
+    {fold=0,lift=0,stride=0,pitch=0,headTurn=0,jump=0,land=0,play,rig,sip,pet,stroke,toss,grips,steer=0}={}){
   const [skinID,hairShape,hairID,glasses,hat,jacket,coatID,lower,pantsID,shoes,bag]=look
   const color=(field,n)=>walkLooks.fields[field][2][n]
   const skin=color(0,skinID),hair=color(2,hairID),coat=color(6,coatID),pants=color(8,pantsID)
   const milk=0xffefd1,blue=0x243957,trim=coatID===6||coatID===5?blue:milk
   const leather=0x834d38,brass=0xffcd72,shoe=[0x724437,0xf7ebd4,0xbf4a3e,0x365657][shoes]
   const bend=pet?.reach||0,kneel=bend*(1-fold)
+  const action=play?.kind,amount=play?.strength||0
+  const recover=action==='stumble'?sin(PI*sqrt(play.progress))*amount:0
+  const lean=(action==='count'?.12:action==='reach'?.23:0)*amount-.13*recover
+  if(recover)stride=lerp(stride,-.74*sin(TAU*play.progress),recover)
   const hip=lerp(.77+.024*abs(stride),lift+.094,fold)-.205*kneel-.069*land,w=.213
   const local=point=>{
     const p=sub(point,origin)
@@ -152,10 +156,25 @@ function dressWalker(look,direction=0,greet=0,sway=0,blink=false,far=false,
           hand[2]-=s*.19*jump
           elbow[2]-=s*.103*jump
           if(rig){
-            const hold=local(rig.hand),palm=local(rig.palm)
-            palm[1]-=.068
-            hand=s>0?hold:mix(add(hold,[-.14,-.081,.038]),palm,rig.hold)
+            const grip=rig.land<1&&(s>0?rig.hand:rig.crank)
+            const palm=add(local(rig.palm),[s*.075,-.064,-.014])
+            const relaxed=step(.46,1,rig.land)*(1-rig.hold)
+            if(grip)hand=mix(local(grip),hand,relaxed)
+            hand=mix(hand,palm,rig.hold)
             elbow=add(mix(shoulder,hand,.54),[s*.068,-.146,-.076])
+          }else if(play){
+            let target
+            if(action==='count')target=[s*.083,.706,.292]
+            if(action==='reach'&&s>0)target=[.13,.435,.64]
+            if(action==='tagged')target=[s*.31,.395,.31]
+            if(action==='found'&&s>0||action==='finish')target=[s*.39,.995,.139]
+            if(action==='freeze'||action==='stumble'){
+              target=mix([s*.316,.219+.089*s,.095+.191*s],[s*.437,.387-.136*s,.261-.129*s],recover)
+            }
+            if(target){
+              hand=mix(hand,target,amount)
+              elbow=mix(elbow,add(mix(shoulder,target,.5),[s*.099,-.079,.056]),amount)
+            }
           }else if(grips){
             hand=local(grips[s>0?1:0])
             elbow=add(mix(shoulder,hand,.5),[s*.074,-.111-s*steer*.034,-.043])
@@ -209,7 +228,8 @@ function dressWalker(look,direction=0,greet=0,sway=0,blink=false,far=false,
           tube([hand[0]-.024,hand[1],hand[2]],[hand[0]-.093,hand[1]+.047,hand[2]],.019,skin,8,.016)
         }
       }
-      pose(0,.735,.051,headTurn*(1-bend)-.075*greet,head,-.028*greet-pitch-.124*(sip?.tilt||0)-.237*bend,.07*greet)
-    },.821*bend+.072*jump+.119*land+(grips?.151:0),-.079*steer)
+      const look=1-(action==='count'||action==='reach'?amount:0)
+      pose(0,.735,.051,headTurn*(1-bend)*look-.075*greet,head,-.028*greet-pitch*look-.124*(sip?.tilt||0)-.237*bend,.07*greet)
+    },lean+.821*bend+.072*jump+.119*land+(grips?.151:0),-.079*steer+.082*recover)
   })
 }

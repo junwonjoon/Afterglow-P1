@@ -359,7 +359,7 @@ function setupRenderer(images){
   }
   let shadowCentre=[20000,0,20000],direction=[0,0],last=-100
   const glow=shaders('vertex','glow')
-  const ripples=new Float32Array(4*3),spray=new Float32Array(6),bore=new Float32Array(4)
+  const ripples=new Float32Array(4*3),fishWaves=new Float32Array(4*3),spray=new Float32Array(6),bore=new Float32Array(4)
   const watchWater=seaVisibility()
   function draw(photo=false){
     const view=camera(), light=celestial(nowLight())
@@ -385,7 +385,16 @@ function setupRenderer(images){
       ripples.set([p.x,p.z,game.age-p.t],i*3)
     }
     vars['ripples[0]']=ripples
-    vars.fishWave=[fishRing.x,fishRing.z,game.tide-fishRing.start]
+    let rings=0
+    function impact(r){
+      const age=game.tide-r.start
+      if(age<0||age>=1.9||near(r.x,r.z)>25)return
+      fishWaves[rings++]=r.x;fishWaves[rings++]=r.z;fishWaves[rings++]=age
+    }
+    impact(fishRing)
+    if(game.party)for(const p of game.party.visitors.values())if(p.fishRing)impact(p.fishRing)
+    if(rings<fishWaves.length)fishWaves[rings+2]=-1
+    vars['fishWave[0]']=fishWaves
     const wake=launchPose()
     vars.boatWake=[wake.x,wake.z,wake.yaw,prefs.reduced?0:wake.foam*Math.sign(wake.speed)]
     sprayUniforms(spray)

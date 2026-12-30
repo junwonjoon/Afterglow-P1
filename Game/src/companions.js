@@ -51,6 +51,19 @@ function remoteLine(row,x,y,z,t){
   return {x,z,yaw:row[14],boat,handsY:y+(boat?row[8]>1?1.192:1.347:1.6),phase:linePhases[row[15]],t,
     range:row[17],species:catchNames[row[18]],caught:!!row[19],hook:row.slice(20)}
 }
+function lineImpact(p,prev,row){
+  // Rebuild a single water contact per phase change, never per walk packet.
+  const before=prev[6]&32?linePhases[prev[15]]:null,after=row[6]&32?linePhases[row[15]]:null
+  if(before===after||!before)return
+  let point
+  if(after==='wait'&&before==='cast'||after==='bite'){
+    point=fishingRig(remoteLine(row,row[0],row[1],row[2],0)).float
+  }else if(after==='reel'&&row[19])point=row.slice(20)
+  else if(before==='release'&&!after&&prev[16]>.7&&prev[19]){
+    point=fishingRig(remoteLine(prev,prev[0],prev[1],prev[2],RELEASE_TIME)).fish
+  }
+  if(point)fishSplash(point,.23,null,p.fishRing??={})
+}
 function drawCompanions(party,view){
   const now=wallClock()
   for(const p of party.visitors.values()){
@@ -84,9 +97,12 @@ function drawCompanions(party,view){
     const stroke=flags&8?{angle:last[6]&8?turn(10,TAU):TAU*next[10],weight:blend(11)}:null
     const jump=lerp(last[6]&16?last[10]:0,flags&16?next[10]:0,f)
     const land=lerp(last[6]&24?0:last[10],flags&24?0:next[10],f)
-    const walker=(angle,grips)=>dressWalker(p.look,angle,grips?0:wave.up,wave.wrist,blink,d>19,
+    const play=party.play.gesture(p.id)
+    const aim=play?.aim
+    const reach=aim?clamp(wrap(atan2(aim[0]-x,aim[2]-z)-yaw),-1.3,1.3)*play.strength:0
+    const walker=(angle,grips)=>dressWalker(p.look,angle+reach,grips||rig||p.stone||play?0:wave.up,wave.wrist,blink,d>19,
       {lift,fold,stride:blend(5),pitch:clamp(blend(4)*.44,-.47,.48),jump,land,
-        headTurn:clamp(wrap(turn(3)-yaw),-.94,.94),rig,sip,pet,stroke,toss:p.stone?.t,grips,steer:grips?b.helm:0})
+        headTurn:clamp(wrap(turn(3)-yaw),-.94,.94),play,rig,sip,pet,stroke,toss:p.stone?.t,grips,steer:grips?b.helm:0})
     const draw=()=>pose(x,y,z,0,()=>walker(yaw),0,aboard&&!actors.train.hill?RAIL_ROLL:0)
     if(seat){
       onSkiff(b,()=>{
@@ -96,7 +112,7 @@ function drawCompanions(party,view){
       })
     }else if(aboard||roomAt(x,z,y))interior(draw,aboard)
     else draw()
-    if(party.play.active&&party.play.state.mode==='tag'&&party.play.state.leader===p.id){
+    if(party.play.state?.at&&party.play.state.mode==='tag'&&party.play.state.leader===p.id){
       cyl(x,y+2.12,z,.012,.165,0xffd984,6,.101,BORE_LIGHT)
     }
   }
@@ -131,6 +147,7 @@ function sharedVillage(s){
       s.play.sample(p.id,row,n)
       if(boat&&p.id===pilot()&&row[6]&64)steer(boat)
     }
+    if(sameFrame&&prior[6]&32)lineImpact(p,prior,row)
     if(row[6]&256){
       if(!p.stone||row[20]<p.stone.t-.4)p.stone=makeSkip(...row.slice(15,20))
       advanceSkip(p.stone,max(0,row[20]-p.stone.t))

@@ -164,10 +164,26 @@
   <footer><button id="unfold" aria-label="Open village map" data-aria-ko="산책 지도 펼치기"><svg viewBox="0 0 24 24"><path d="m2 5 6-2 8 2 6-2v16l-6 2-8-2-6 2zm6-2v16m8-14v16"/></svg><span data-ko="산책 지도">Village map</span><kbd>M</kbd></button><button id="resume"><span id="resumeText">Back to the walk</span><svg><use href="#arrow"/></svg></button></footer>
  </aside>
 </div>
-<section id="atlas" hidden role="dialog" aria-modal="true" aria-label="Village map" data-aria-ko="산책 지도">
+<section id="atlas" hidden role="dialog" aria-modal="true" aria-labelledby="mapTitle">
  <div class="sheet">
+ <header><h2 id="mapTitle" data-ko="산책 지도">Village map</h2>
+  <button id="fold" class="circle" aria-label="Close map" data-aria-ko="지도 접기" data-tooltip=" · M"><svg aria-hidden="true"><use href="#close"/></svg></button>
+ </header>
+ <div class="atlasBody">
+ <div class="mapView">
  <canvas id="chart" aria-label="Village map with paths, stations, open houses and boat landings" data-aria-ko="산책로와 전철역, 열린 집과 나루를 그린 마을 지도"></canvas>
- <div class="foldbar"><span><i></i><span data-ko="지금 있는 곳">You are here</span></span><label><input type="checkbox" id="restToggle"><span data-ko="쉼터 표시">Show seats</span></label><button id="fold"><span data-ko="지도 접기">Close map</span> <kbd>M</kbd></button></div>
+ <div class="foldbar">
+  <span><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 1 13 6a7 7 0 1 1-6 0Z" fill="#bd543c" stroke="none"/><circle cx="10" cy="12" r="2.5" fill="#fff" stroke="none"/></svg><span data-ko="지금 있는 곳">You are here</span></span>
+  <label><span data-ko="쉼터 표시">Show seats</span><input type="checkbox" id="restToggle"></label>
+ </div>
+ </div>
+ <div class="outings">
+  <h3 id="outingTitle" data-ko="마을 놀거리">Things to do</h3>
+  <div id="mapStops" role="radiogroup" aria-labelledby="outingTitle"></div>
+  <p id="travelNote" role="status"></p>
+  <button id="goSpot" class="bayAction" aria-describedby="travelNote"></button>
+ </div>
+ </div>
  </div>
 </section>
 <!-- TOGETHER -->

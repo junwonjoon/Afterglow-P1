@@ -38,9 +38,10 @@ function cancelFishing(completed=false){
   game.fishing=null;touchWalk()
 }
 const fishRing={x:0,z:0,start:-20,power:0}
-function fishSplash(p,power,kind){
-  Object.assign(fishRing,{x:p[0],z:p[2],start:game.tide,power})
-  audio?.splash?.(p,power,kind)
+function fishSplash(p,power,kind,ring=fishRing){
+  Object.assign(ring,{x:p[0],z:p[2],start:game.tide,power})
+  // The bite and reel cues belong to the angler holding this rod.
+  if(ring===fishRing)audio?.splash?.(p,power,kind)
 }
 function updateFishing(dt){
   const r=game.fishing
@@ -200,6 +201,7 @@ function fishingRod(r,rig){
     const end=[-.064,-.071-.045*cos(phase),.092+.045*sin(phase)]
     tube([-.058,-.079,.089],end,.0069,brass,7)
     tube(end,add(end,[-.042,0,0]),.012,blue,9)
+    if(r.handsY)rig.crank=world(add(end,[-.028,0,0]))
   },-asin(along[1]))
   for(let j=1;j<rod.length;j++){
     const a=rod[j-1],b=rod[j],w=.0134-(j-1)*.00079

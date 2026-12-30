@@ -19,6 +19,21 @@ function testDevices(i){
   seen.postcardInputs=[]
   seen.volumes=[]
   seen.labels=new Set()
+  // Count distinct water impacts that actually reach each browser's shader.
+  const gl=WebGL2RenderingContext.prototype,locationOf=gl.getUniformLocation,upload=gl.uniform3fv
+  const waves=new WeakSet()
+  seen.impacts=new Set()
+  gl.getUniformLocation=function(program,name){
+    const loc=locationOf.call(this,program,name)
+    if(loc&&name==='fishWave[0]')waves.add(loc)
+    return loc
+  }
+  gl.uniform3fv=function(loc,data){
+    if(waves.has(loc))for(let j=0;j<data.length&&data[j+2]>=0;j+=3){
+      if(data[j+2]<1.9)seen.impacts.add(data[j].toFixed(1))
+    }
+    return upload.apply(this,arguments)
+  }
   const paint=CanvasRenderingContext2D.prototype.fillText
   CanvasRenderingContext2D.prototype.fillText=function(...args){
     if(this.canvas.id==='chart')seen.labels.add(args[0])
@@ -306,6 +321,7 @@ async function main(){
     await host.waitForFunction(()=>checks.tracks.length===2&&checks.tracks.every(x=>x.readyState==='ended'))
     console.log('Muted tracks, permission refusal, and late permission cleanup passed.')
     if(!published)await worldChecks(list,shot)
+    await mapChecks(list,shot)
     await roundChecks(list,shot)
     if(!published){
       await activityChecks(list,shot)
@@ -381,8 +397,61 @@ async function worldChecks(list,shot){
 }
 main().catch(e=>{console.error(errorText(e),String(e.stack).split('\n').filter(x=>x.includes('together.cjs:')).slice(-3));process.exitCode=1})
 
+async function mapChecks(list,shot){
+  const visit=async(p,id)=>{
+    await p.keyboard.press('m')
+    await p.check('#mapStops input[value="'+id+'"]')
+    await p.click('#goSpot')
+    await p.waitForFunction(()=>document.querySelector('#atlas').hidden&&document.querySelector('#hud').hidden===false)
+  }
+  // Moving a single guest must not pull the rest of the room along.
+  const [host,friend]=list
+  await visit(friend,'stone')
+  await friend.waitForFunction(()=>document.querySelector('#hint').textContent.includes('Skip a stone'))
+  if(!published){
+    await host.waitForFunction(()=>studio.game.party.visitors.get(1).point[2]>207)
+    assert((await host.evaluate(()=>studio.eye.z))<100)
+  }
+  // Use the door immediately, before the next periodic location update.
+  await visit(friend,'tea')
+  await friend.keyboard.press('e')
+  await visit(host,'tea')
+  await host.waitForFunction(()=>document.querySelector('#hint').textContent.includes('Slide door shut'))
+  await host.keyboard.press('e')
+  await friend.waitForFunction(()=>document.querySelector('#hint').textContent.includes('Open the teahouse'))
+  await Promise.all(list.map(p=>visit(p,'fish')))
+  await Promise.all(list.map(p=>p.waitForFunction(()=>document.querySelector('#hint').textContent.includes('Cast a line'))))
+  if(!published)await Promise.all(list.map(p=>p.waitForFunction(n=>{
+    const rows=[...studio.game.party.visitors.values()].map(v=>v.point)
+    return rows.every(r=>r&&Math.abs(r[2]-232.62)<.04)&&new Set(rows.map(r=>r[0])).size===n
+  },list.length)))
+  await host.keyboard.press('m')
+  await host.evaluate(()=>checks.labels.clear())
+  await host.waitForFunction(others=>others.every(n=>checks.labels.has(n)),names.slice(1,list.length))
+  await shot(host,'pier-map')
+  await host.keyboard.press('m')
+  await Promise.all(list.map(p=>p.keyboard.press('e')))
+  await Promise.all(list.map(p=>p.waitForFunction(n=>checks.impacts.size===n,list.length,{timeout:5000})))
+  await shot(friend,'casting-together')
+  await Promise.all(list.map(p=>p.keyboard.press('e')))
+  await Promise.all(list.map(p=>p.waitForFunction(()=>document.querySelector('#hint').textContent.includes('Cast a line'))))
+  console.log('Independent map travel, group arrival and',list.length,'distinct fishing splashes in every viewport passed.')
+}
 async function roundChecks(list,shot){
   const [host,friend]=list
+  // Record poses consumed by visible avatar draws, independently of HUD text.
+  if(!published)await Promise.all(list.map(p=>p.evaluate(()=>{
+    const play=studio.game.party.play,pose=play.gesture
+    checks.moves=new Set()
+    play.gesture=id=>{
+      const move=pose(id)
+      if(move?.strength>.3)checks.moves.add(id+' '+move.kind)
+      return move
+    }
+  })))
+  const seen=async(p,move)=>{
+    if(!published)await p.waitForFunction(move=>checks.moves.has(move),move,{timeout:2800})
+  }
   const invite=async(mode,players=list)=>{
     await host.keyboard.press('g')
     await host.evaluate(()=>document.querySelector('#games').open=true)
@@ -409,6 +478,9 @@ async function roundChecks(list,shot){
     await host.click('#toWalk')
   }
   await invite('tag')
+  await friend.keyboard.press('m')
+  assert(await friend.isDisabled('#goSpot'))
+  await friend.keyboard.press('m')
   await host.waitForFunction(()=>document.querySelector('#roundHUD').textContent.includes('1.25')||document.querySelector('#roundHUD').textContent.includes('Tag a friend'))
   await friend.keyboard.down('w')
   if(published)await friend.waitForTimeout(2260)
@@ -420,6 +492,8 @@ async function roundChecks(list,shot){
   await friend.waitForFunction(()=>document.querySelector('#roundHUD').textContent.includes('You’re it'))
   await friend.keyboard.press('e')
   assert((await friend.textContent('#roundHUD')).includes('Safe for'))
+  await Promise.all([seen(host,'1 tagged'),seen(friend,'0 reach')])
+  await shot(list.at(-1),'tag-touch')
   await stop()
   console.log('Tag transferred the role with a three-second guard.')
   await friend.keyboard.press('v')
@@ -427,6 +501,8 @@ async function roundChecks(list,shot){
   await invite('hide',[host,friend])
   await friend.locator('#roundHUD.counting').waitFor()
   await friend.waitForFunction(()=>document.querySelector('#partyMic').disabled&&checks.tracks.every(x=>x.readyState==='ended'))
+  await seen(host,'1 count')
+  await shot(host,'hiding')
   const calls=await friend.evaluate(()=>checks.calls)
   await friend.keyboard.press('v')
   await friend.keyboard.press('m')
@@ -443,6 +519,7 @@ async function roundChecks(list,shot){
     await observer.evaluate(()=>checks.labels.clear())
     await observer.keyboard.press('m')
     await observer.waitForFunction(()=>checks.labels.has('Haru'))
+    assert(await observer.isDisabled('#goSpot'))
     assert(await observer.evaluate(()=>!checks.labels.has('Aki')&&!checks.labels.has('Sora')))
     await observer.keyboard.press('m')
   }
@@ -455,6 +532,8 @@ async function roundChecks(list,shot){
   await shot(friend,'hide')
   await friend.keyboard.press('e')
   for(const p of list)await p.locator('#roundHUD').waitFor({state:'hidden'})
+  await Promise.all([seen(friend,'0 found'),seen(host,'1 reach')])
+  await shot(friend,'found')
   assert.equal(await friend.getAttribute('#partyMic','aria-pressed'),'false')
   assert(await friend.isEnabled('#partyMic'))
   console.log('Hide and seek protected the count, stopped outgoing audio, found the hider and left the mic off.')
@@ -465,6 +544,8 @@ async function roundChecks(list,shot){
   await friend.locator('#roundHUD.red').waitFor()
   await friend.waitForFunction(()=>document.querySelector('#roundHUD').textContent.includes('One step back'),null,{timeout:7500})
   await friend.keyboard.up('w')
+  await Promise.all([seen(host,'1 stumble'),seen(host,'1 freeze')])
+  await shot(host,'freeze-reaction')
   await shot(friend,'red')
   await host.waitForFunction(()=>document.querySelector('#roundHUD').textContent.includes('Walk to'))
   assert(!(await host.textContent('#roundHUD')).includes('One step back'))
@@ -480,6 +561,8 @@ async function roundChecks(list,shot){
   await friend.keyboard.up('Shift')
   await Promise.all(list.map(p=>p.waitForFunction(()=>document.querySelector('#roundHUD').hidden&&
     document.querySelector('#seaNotice').textContent.includes('Sora reached the flags'))))
+  await seen(host,'1 finish')
+  await shot(host,'winner')
   await shot(friend,'finish')
   console.log('All four saw the same runner reach the flags and returned to walking.')
 }

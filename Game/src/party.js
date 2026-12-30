@@ -158,10 +158,8 @@ function seaParty({name,mode,invite,notify}){
     }
     const person=visitors.get(id)
     if(!person)return
-    if(fast){
-      if(type==='walk')world.receivePose(person,val,m[2],m[3])
-      return
-    }
+    if(type==='walk')return world.receivePose(person,val,m[2],m[3])
+    if(fast)return
     if(type==='bye')reject(p,'left')
     else if(type==='outfit'&&walkLooks.valid(val)){person.look=val;changed()}
     else if(type==='mic'&&typeof val==='boolean'){person.mic=val;changed()}
@@ -350,7 +348,9 @@ function seaParty({name,mode,invite,notify}){
   const session={
     host,online,visitors,door,links,mode,end,decide,mic,mute,rotate,command,send,changed,
     levels:sound.levels,setLevel:sound.setLevel,
-    get me(){return self()},get myId(){return myId},get live(){return live()},
+    // Send a jump on the ordered interaction channel. A door can be used before the next walk tick.
+    arrived(){if(!host&&live())send(0,['walk',++beat,world.pose(),null])},
+    get me(){return self()},get myId(){return myId},get spawnSlot(){return attempt?.spot??0},get live(){return live()},
     get locked(){return lockedRoom},get spatial(){return spatial},get asking(){return asking},
     get link(){return ready&&host&&bus&&!lockedRoom?location.href.split('#')[0]+bus.fragment:''},
     async begin(){

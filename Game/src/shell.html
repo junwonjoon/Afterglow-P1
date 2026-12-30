@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d2144">
+<meta name="theme-color" content="#f8f8f4">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Walk, ride the local train and watch the sea together. A quiet 3D village for one to four friends.">
 <!-- POLICY -->
 <title>Afterglow Together · The Road to the Sea</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2321385a'/%3E%3Ccircle cx='32' cy='28' r='15' fill='%23ffcca0'/%3E%3Cpath d='M3 33H61V52H3' fill='%2321385a'/%3E%3Cpath d='M8 34h48M16 40h29m-21 6h14m-8 6h6' stroke='%23ffecd5' stroke-width='2.6'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="LAMP_ICON">
 <style>/* STYLE */</style>
 </head>
 <body>
@@ -61,7 +61,7 @@
   <div id="coverTools" hidden>
     <button id="outfit" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#hanger"/></svg><span data-ko="옷장">Wardrobe</span></button>
     <button id="titleSettings" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#control"/></svg><span data-ko="설정">Settings</span></button>
-    <button id="mute" title="Mute sound" aria-label="Mute sound"><svg aria-hidden="true"><use href="#speaker"/></svg></button>
+    <button id="mute" title="Mute sound" aria-label="Mute sound"><svg aria-hidden="true"><use href="#speaker"/></svg><span data-ko="소리">Sound</span></button>
   </div>
 </section>
 <section id="hud" hidden>
@@ -77,7 +77,7 @@
   <header><h2 id="menuTitle">A quiet moment</h2><button id="dismiss" class="circle" aria-label="Close" data-aria-ko="닫기"><svg><use href="#close"/></svg></button></header>
   <nav aria-label="Menu sections" data-aria-ko="설정 항목">
     <button data-tab="time"><svg><use href="#day"/></svg><span data-ko="시간과 빛">Time</span></button>
-    <button data-tab="options"><svg><use href="#control"/></svg><span data-ko="환경 설정">Settings</span></button>
+    <button data-tab="options"><svg><use href="#control"/></svg><span data-ko="환경 설정">Preferences</span></button>
     <button data-tab="help"><svg><use href="#keys"/></svg><span data-ko="조작법">Controls</span></button>
   </nav>
   <main>
@@ -102,12 +102,15 @@
     <label class="line"><span data-ko="언어">Language</span><select id="language"><option value="en" lang="en">English</option><option value="ko" lang="ko">한국어</option></select></label>
     <label class="line"><span data-ko="마을 간판 언어">Village signs</span><select id="signs"><option value="ja" data-ko="일본어">Japanese</option><option value="en" data-ko="영어">English</option><option value="ko" data-ko="한국어">Korean</option></select></label>
 
-    <h3><svg aria-hidden="true"><use href="#speaker"/></svg><span data-ko="소리">Sound</span></h3>
+    <details id="soundOptions" open>
+      <summary><svg aria-hidden="true"><use href="#speaker"/></svg><span data-ko="소리">Sound</span></summary>
     <div class="tune"><label for="soundFX" data-ko="환경음">Ambience</label><output for="soundFX"></output><input id="soundFX" type="range" min="0" max="100"></div>
     <div class="tune"><label for="steps" data-ko="발소리">Footsteps</label><output for="steps"></output><input id="steps" type="range" min="0" max="100"></div>
     <div class="tune"><label for="song" data-ko="음악">Music</label><output for="song"></output><input id="song" type="range" min="0" max="100"></div>
 
-    <h3><svg aria-hidden="true"><use href="#walk"/></svg><span data-ko="걷기와 시점">Walking &amp; camera</span></h3>
+    </details>
+    <details id="walkOptions">
+      <summary><svg aria-hidden="true"><use href="#walk"/></svg><span data-ko="걷기와 시점">Walking &amp; camera</span></summary>
     <div class="tune"><label for="pace" data-ko="걷는 속도">Walking speed</label><output for="pace"></output><input id="pace" type="range" min=".9" max="2.8" step=".1"></div>
     <div class="tune"><label for="sense" data-ko="마우스 감도">Mouse sensitivity</label><output for="sense"></output><input id="sense" type="range" min=".3" max="2.5" step=".1"></div>
     <div class="tune"><label for="motion" data-ko="시점 움직임">Camera motion</label><output for="motion"></output><input id="motion" type="range" min="0" max="100"></div>
@@ -116,7 +119,9 @@
     <label class="line"><span data-ko="걷는 동안 소매 보이기">Show sleeves while walking</span><input type="checkbox" id="sleeves"></label>
     <label class="line"><span data-ko="마우스로 끌어 둘러보기">Drag to look around</span><input type="checkbox" id="drag"></label>
 
-    <h3><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></svg><span data-ko="화면">Display</span></h3>
+    </details>
+    <details id="displayOptions">
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></svg><span data-ko="화면">Display</span></summary>
     <label class="line"><span data-ko="그래픽 품질">Graphics</span><select id="quality"><option value="auto" data-ko="자동">Auto</option><option value="high" data-ko="높음">High</option><option value="eco" data-ko="저전력">Low power</option></select></label>
     <label class="line"><span data-ko="FPS 상한">FPS limit</span><select id="fpsLimit">
       <option value="0" data-ko="무제한">Unlimited</option>
@@ -128,6 +133,7 @@
       <option value="off" data-ko="숨김">Hidden</option>
     </select></label>
     <label class="line"><span data-ko="FPS 표시">Show FPS</span><input type="checkbox" id="showFps"></label>
+    </details>
    </section>
    <section id="help" hidden>
      <dl>
@@ -138,6 +144,7 @@
        <dt data-ko="인사 · 상호작용">Interact</dt><dd>E</dd>
        <dt data-ko="전철 타기 · 내리기">Board / get off</dt><dd data-ko="열린 문으로 걸어서 이동">Walk through open doors</dd>
        <dt data-ko="배 타기 · 내리기">Take boat / moor</dt><dd data-ko="노란 표시 옆에서 E">E by a yellow landing</dd>
+       <dt data-ko="운전대 잡기">Take the helm</dt><dd data-ko="운전석이 비면 동승자가 F">F when the helm is free</dd>
        <dt data-ko="배 몰기">Pilot the boat</dt><dd data-ko="W S 전후진 · A D 방향">W S speed · A D steer</dd>
        <dt data-ko="배에서 입수 · 복귀">Dive / climb out</dt><dd data-ko="멈춘 배에서 Space · 배나 사다리 앞 E">Space at rest · E at hull or ladder</dd>
        <dt data-ko="낚싯줄 던지기 · 감기">Cast / reel in</dt><dd data-ko="잔교 끝 · 멈춘 배에서 E">E at pier tip or still boat</dd>

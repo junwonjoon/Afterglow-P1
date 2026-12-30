@@ -177,6 +177,9 @@ async function main(){
       assert.equal(await p.evaluate(()=>checks.connections>0),online)
     }
     function nPeers(){return people-1}
+    assert(await host.locator('#roster output').evaluateAll(values=>
+      values.length>0&&values.every(v=>getComputedStyle(v).color===getComputedStyle(v.closest('.guest')).color)
+    ),'Volume percentages should use the same ink as the member names')
     await shot(host,'members')
     await host.selectOption('#voiceMode','space')
     await list[1].waitForFunction(()=>document.querySelector('#voiceMode').value==='space'&&document.querySelector('#voiceMode').disabled)
@@ -695,24 +698,60 @@ async function travelChecks(list,shot){
   await friend.keyboard.up('w')
   await host.waitForFunction(()=>!!studio.game.ride&&!(studio.game.party.visitors.get(1).point[6]&1))
   console.log('Walked aboard, claimed',list.length,'separate cushions, crossed the tunnel and disembarked independently.')
-  await Promise.all(pair.map(p=>p.evaluate(()=>{
-    const {eye,game,BERTHS,settleStride}=studio,d=BERTHS[0]
-    game.ride=null
-    Object.assign(eye,{x:d.landX,z:d.landZ,y:3.64,foot:2.04,lift:1.6,yaw:-Math.PI/2,pitch:-.724})
-    settleStride()
-  })))
-  await host.waitForFunction(()=>studio.game.party.visitors.get(1).point[2]>220)
+  await boatChecks(list,shot)
+}
+async function boatChecks(list,shot){
+  const [host,friend]=list
+  const all=fn=>Promise.all(list.map(p=>p.waitForFunction(fn)))
+  const ride=()=>studio.game.sailing&&!studio.skiff.transfer
+  await Promise.all(list.map(async p=>{
+    await p.evaluate(()=>{studio.game.ride=null})
+    await placeWalker(p,209.39,226.33,-Math.PI/2,-.724,2.04)
+  }))
+  await host.waitForFunction(()=>[...studio.game.party.visitors.values()].every(p=>p.point[2]>220))
   await friend.waitForFunction(()=>studio.interaction()?.id==='sail')
   await friend.keyboard.press('e')
-  await friend.waitForFunction(()=>studio.game.sailing&&!studio.skiff.transfer)
-  await host.waitForFunction(()=>studio.game.party.world.pilot===1)
-  assert(await host.evaluate(()=>studio.interaction()?.id!=='sail'))
+  await friend.waitForFunction(ride)
+  await all(()=>studio.game.party.world.pilot===1)
+  await host.waitForFunction(()=>studio.game.party.visitors.get(1).point[8]===1)
+  await host.waitForTimeout(180)
   await shot(host,'boat-pilot')
+  await shot(friend,'boat-helm')
+  const others=list.filter(p=>p!==friend)
+  await Promise.all(others.map(async p=>{
+    await p.waitForFunction(()=>studio.interaction()?.id==='passage')
+    await p.keyboard.press('e')
+  }))
+  await all(ride)
+  await all(()=>[...studio.game.party.visitors.values()].every(p=>p.seat?.[0]==='@boat'&&p.point[6]&64&&p.point[8]===1+p.seat[1]))
+  const seats=await Promise.all(list.map(p=>p.evaluate(()=>studio.game.party.me.seat[1])))
+  assert.equal(new Set(seats).size,list.length)
+  assert.equal(seats[1],0)
+  assert(await host.evaluate(()=>studio.interaction()?.id==='ashore'))
   await host.keyboard.press('e')
+  await host.waitForFunction(()=>!studio.game.sailing&&!studio.game.party.me.seat&&!studio.skiff.transfer&&studio.eye.foot===2.04)
+  await host.evaluate(()=>{studio.eye.yaw=-Math.PI/2})
+  await host.keyboard.press('e')
+  await host.waitForFunction(ride)
+  await host.keyboard.down('w');await host.keyboard.down('d')
+  await host.waitForTimeout(380)
+  await host.keyboard.up('w');await host.keyboard.up('d')
+  for(const p of list)assert(await p.evaluate(()=>studio.skiff.speed===0&&studio.skiff.turn===0&&studio.game.party.world.pilot===1))
+  await shot(host,'boat-passenger')
+  await friend.keyboard.press('e')
+  await friend.waitForFunction(()=>!studio.game.sailing&&!studio.game.party.me.seat)
+  await all(()=>studio.game.party.world.pilot===null)
+  await host.waitForFunction(ride)
+  await friend.evaluate(()=>{studio.eye.yaw=-Math.PI/2})
+  await friend.waitForFunction(()=>studio.interaction()?.id==='sail')
+  await friend.keyboard.press('e')
+  await friend.waitForFunction(ride)
+  await all(()=>studio.game.party.world.pilot===1)
   await friend.keyboard.down('w')
-  await host.waitForFunction(()=>studio.skiff.z>229)
+  await all(()=>studio.skiff.z>238)
   await friend.keyboard.down('a')
-  await host.waitForFunction(()=>Math.abs(studio.game.party.world.launch?.yaw)>.12)
+  await host.waitForFunction(()=>Math.abs(studio.game.party.world.launch?.yaw)>.26)
+  await shot(friend,'boat-turn')
   const drift=await host.evaluate(function pilotDrift(){
     const {game,Mesh,buildInto,transit,SKIFF_ID,HELM_Z}=studio
     const s=game.party,mesh=new Mesh()
@@ -732,8 +771,50 @@ async function travelChecks(list,shot){
   assert(drift<.002,'pilot slipping off the deck '+drift)
   await friend.keyboard.up('a')
   await friend.keyboard.up('w')
-  assert(await host.evaluate(()=>!studio.game.sailing&&studio.game.party.world.pilot===1))
-  console.log('One guest at the helm. The host observes the launch and cannot take its controls.')
+  await all(()=>studio.skiff.speed===0&&studio.skiff.turn===0)
+  await all(()=>{
+    const {game,skiff,eye,BOAT_SEATS}=studio,s=game.party
+    const b=s.world.launch||skiff,[x,z]=BOAT_SEATS[s.me.seat[1]]
+    const dx=eye.x-b.x,dz=eye.z-b.z,c=Math.cos(b.yaw),sn=Math.sin(b.yaw)
+    return Math.hypot(dx*c-dz*sn-x,dx*sn+dz*c-z)<.001
+  })
+  // A passenger can cast outward while stopped. The line must come in even
+  // if their settings are open when the pilot sets off.
+  await host.evaluate(()=>{
+    const {game,eye,skiff,BOAT_SEATS}=studio
+    eye.yaw=skiff.yaw+Math.sign(BOAT_SEATS[game.party.me.seat[1]][0])*Math.PI/2
+  })
+  await host.waitForFunction(()=>studio.interaction()?.id==='cast')
+  await host.keyboard.press('e')
+  await friend.waitForFunction(()=>studio.game.party.visitors.get(0).point[6]&32)
+  await host.keyboard.press('Escape')
+  await host.waitForFunction(()=>studio.game.phase==='menu'&&studio.game.fishing)
+  await friend.keyboard.down('w')
+  await host.waitForFunction(()=>studio.skiff.speed>.3&&!studio.game.fishing)
+  await friend.keyboard.up('w')
+  await host.keyboard.press('Escape')
+  await all(()=>studio.skiff.speed===0)
+  await host.keyboard.press('Space')
+  await host.waitForFunction(()=>studio.gait.swimming&&!studio.game.party.me.seat)
+  await friend.waitForFunction(()=>studio.game.party.world.pilot===1&&!studio.skiff.anchored)
+  await host.evaluate(()=>{const {eye,skiff}=studio;eye.yaw=Math.atan2(skiff.x-eye.x,skiff.z-eye.z)})
+  await host.waitForFunction(()=>studio.interaction()?.id==='passage')
+  await host.keyboard.press('e')
+  await host.waitForFunction(ride)
+  await friend.keyboard.press('Space')
+  await friend.waitForFunction(()=>studio.gait.swimming&&!studio.game.party.me.seat)
+  await host.waitForFunction(()=>studio.skiff.anchored&&studio.game.party.world.pilot===null)
+  await host.keyboard.press('f')
+  await all(()=>studio.game.party.world.pilot===0)
+  await host.waitForFunction(ride)
+  await friend.evaluate(()=>{const {eye,skiff}=studio;eye.yaw=Math.atan2(skiff.x-eye.x,skiff.z-eye.z)})
+  await friend.waitForFunction(()=>studio.interaction()?.id==='passage')
+  await friend.keyboard.press('e')
+  await all(ride)
+  await host.keyboard.down('w')
+  await all(()=>studio.skiff.speed>1.4)
+  await host.keyboard.up('w')
+  console.log(list.length,'aboard. Distinct seats, wheel, mooring, diver re-entry and helm handover passed.')
 }
 async function teaChecks(list,shot){
   const [host,friend]=list

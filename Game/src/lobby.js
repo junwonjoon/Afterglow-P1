@@ -42,10 +42,10 @@ function bindLobby(){
   function privacy(){
     const online=(invitation?.mode||$('linkMode').value)==='online'
     text('privacy',online?
-      t('Online beta uses EMQX for encrypted introductions and Cloudflare STUN for direct connections. They see your IP. Friends can see your network address. Invite people you trust. Mic starts off.',
-        '온라인 베타는 암호화한 초대 정보를 EMQX에서 교환하고 Cloudflare STUN으로 연결 주소를 찾아요. 두 서비스와 친구에게 IP가 보일 수 있어요. 믿는 사람과만 링크를 나누세요. 마이크는 꺼진 채 시작해요.'):
-      t('Only tabs in this browser profile can meet. No external introduction service. Mic starts off.',
-        '같은 브라우저 프로필의 다른 탭에서만 열 수 있어요. 외부 중개를 사용하지 않아요. 마이크는 꺼진 채 시작해요.'))
+      t('EMQX relays encrypted invites. Cloudflare STUN helps you connect. Both services and friends may see your IP. Invite people you trust.',
+        '암호화한 초대 정보는 EMQX로 주고받고 Cloudflare STUN으로 연결 주소를 찾아요. 두 서비스와 친구에게 IP 주소가 보일 수 있어요. 믿는 사람에게만 링크를 보내세요.'):
+      t('Only tabs in this browser profile can meet. No external invitation service is used.',
+        '이 브라우저의 같은 프로필에서 연 탭끼리만 만날 수 있어요. 외부 중개 서비스는 쓰지 않아요.'))
   }
   function openInvite(value){
     if(party||game.phase!=='title')return
@@ -61,12 +61,14 @@ function bindLobby(){
     text('roomTitle',label)
     text('socialIntro',invitation?
       t('Choose a name and ask the host to let you in. Your solo walk stays as you left it.','이름을 고르고 방장에게 입장을 요청하세요. 혼자 걷던 산책 기록은 그대로 남아요.'):
-      t('Meet at the lookout, catch the local train, or share a bench at sunset. Up to four walkers.','전망대에서 만나 전철을 타거나 노을 지는 벤치에 함께 앉아 봐요. 네 명까지 함께 걸을 수 있어요.'))
+      t('From the lookout to the sea.\nUp to four can walk together.','전망대에서 만나 바다까지 걸어 봐요.\n네 명까지 함께할 수 있어요.'))
     text('startRoom',invitation?t('Ask to join','입장 요청'):t('Create a room','방 만들기'))
     if(!$('nickname').value)$('nickname').value=pick(prefs.language==='ko'?['윤','하루','여름','솔','모래','소라']:['Sora','Rei','Nori','Ari','Yuki','Kai'])
     privacy()
     dialog.showModal()
-    $('nickname').focus({preventScroll:true});$('nickname').select()
+    if(matchMedia('(pointer:fine)').matches){
+      $('nickname').focus({preventScroll:true});$('nickname').select()
+    }
   }
   function node(tag,content,action,cls){
     const el=document.createElement(tag)
@@ -274,7 +276,7 @@ function bindLobby(){
     if(kind==='audioError')note(t('Mic unavailable. You can still listen and walk.','마이크를 열 수 없어요. 듣기와 산책은 계속할 수 있어요.'))
     if(kind==='voiceFailed')note(t('One voice connection failed. Rejoin to retry.','일부 음성 연결에 실패했어요. 재입장하면 다시 시도해요.'))
     if(kind==='seatFull')note(t('That seat was just taken.','먼저 앉은 친구가 있어요.'))
-    if(kind==='boatBusy')note(t('A friend is at the helm.','친구가 배를 운전 중이에요.'))
+    if(kind==='boatBusy')note(t('Wait for the boat to stop beside you.','배가 가까이 와서 멈추면 탈 수 있어요.'))
   }
   button('together',()=>openInvite(null))
   button('startRoom',()=>{

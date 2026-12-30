@@ -16,6 +16,7 @@ run(async(page,shot)=>{
   await page.waitForFunction(()=>studio.perf.frames>5)
   await key('Escape')
   await page.locator('[data-tab=options]').click()
+  await page.click('#walkOptions summary')
   assert(await page.locator('#motion').isDisabled())
   await page.locator('#reduced').uncheck()
   await page.locator('#motion').focus();await key('End')
@@ -24,6 +25,7 @@ run(async(page,shot)=>{
   await page.locator('#drag').check()
   await page.locator('#pace').focus();await key('End')
   assert.equal((await g()).speed,2.8)
+  await page.click('#displayOptions summary')
   for(const [name,width] of [['eco',1024],['high',2160],['auto',1920]]){
     await page.locator('#quality').selectOption(name)
     const p=await g()

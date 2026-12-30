@@ -75,13 +75,20 @@ async function build(){
     .map(n=>'\n// '+n+'\n'+read('src/'+n+'.js')).join('\n')
   const body='(()=>{\n"use strict";\nconst DATA='+JSON.stringify({bin,roads,paths,images,shaders,foley,voices,fire})+';\n'+js+'\n})();'
   new Function(body)
-  const html=read('src/shell.html').replace('<!-- WORDMARK -->',()=>read('src/wordmark.svg')).replace('<!-- TOGETHER -->',()=>read('src/together.html')).replace('/* STYLE */',()=>read('src/style.css')+'\n'+read('src/together.css')).replace('COVER_WEBP',()=>cover).replace('/* BUNDLE */',()=>body)
+  const styles=(read('src/style.css')+'\n'+read('src/together.css'))
+    .replace(/url\(fonts\/(\w+\.woff2)\)/g,(_,file)=>'url(data:font/woff2;base64,'+read('src/fonts/'+file,'base64')+')')
+  const html=read('src/shell.html')
+    .replace('LAMP_ICON',()=> 'data:image/svg+xml;base64,'+read('src/favicon.svg','base64'))
+    .replace('<!-- WORDMARK -->',()=>read('src/wordmark.svg'))
+    .replace('<!-- TOGETHER -->',()=>read('src/together.html'))
+    .replace('/* STYLE */',()=> '/*\n'+read('src/fonts/OFL.txt')+'*/\n'+styles)
+    .replace('COVER_WEBP',()=>cover).replace('/* BUNDLE */',()=>body)
   if(!html.includes(fire)||!html.includes(voices)||!html.includes(foley)||!html.includes(bin)||!html.includes(cover)||!images.every(url=>html.includes(url))) throw Error('Incomplete embedded assets')
   // Only the local test build accepts the PCM measurement worklet URL.
   const policy=(script,meter=false)=>{
     const digest=require('node:crypto').createHash('sha256').update(script.replace(/\r\n/g,'\n')).digest('base64')
     const rules=["default-src 'none'", "script-src 'sha256-"+digest+"'"+(meter?" data:":""), "style-src 'unsafe-inline'",
-      "img-src data: blob:", "media-src blob: data:", "connect-src wss://broker.emqx.io:8084",
+      "img-src data: blob:", "font-src data:", "media-src blob: data:", "connect-src wss://broker.emqx.io:8084",
       "base-uri 'none'", "object-src 'none'", "form-action 'none'"]
     return '<meta http-equiv="Content-Security-Policy" content="'+rules.join('; ')+'">'
   }

@@ -25,7 +25,7 @@ function nextNibble(r){
 }
 function castLine(seed=floor(Math.random()*1e7)){
   const angle=game.sailing?eye.yaw:clamp(eye.yaw,-.48,.48)
-  if(game.sailing)skiff.speed=skiff.turn=skiff.foam=skiff.helm=0
+  if(game.sailing&&!ridingAlong())stopSkiff()
   const r=game.fishing={x:eye.x,z:eye.z,yaw:angle,boat:game.sailing,seed,attempt:0,phase:'cast',t:0,
     yaw0:eye.yaw,pitch0:eye.pitch,free:false,range:9.61+1.48*hash(seed,708)}
   nextNibble(r)

@@ -386,7 +386,8 @@ function setupRenderer(images){
     }
     vars['ripples[0]']=ripples
     vars.fishWave=[fishRing.x,fishRing.z,game.tide-fishRing.start]
-    vars.boatWake=[skiff.x,skiff.z,skiff.yaw,game.sailing&&!prefs.reduced?skiff.foam*Math.sign(skiff.speed):0]
+    const wake=launchPose()
+    vars.boatWake=[wake.x,wake.z,wake.yaw,prefs.reduced?0:wake.foam*Math.sign(wake.speed)]
     sprayUniforms(spray)
     vars['splash[0]']=spray
     vars['poses[0]']=transit(game.tide)

@@ -7,11 +7,11 @@ const linePhases=['cast','wait','bite','reel','hold','release'],catchNames=['mac
 function companionPose(){
   const r=game.ride,f=game.fishing,view=seatView()
   const slot=game.seat&&benchSlots(game.seat)[game.party?.me?.seat?.[1]]
-  const top=r ? .475 : slot?.top??game.seat?.top??seatShift?.top??0
+  const top=r ? .475 : ridingAlong() ? .413 : slot?.top??game.seat?.top??seatShift?.top??0
   const fold=top?clamp((1.6-eye.lift)/(r?.41:.46)):0
   const stroke=patPose(),stone=pastimes.skip
   const facing=r?.sitting?(r.v>0?PI:0):slot?.yaw??game.seat?.yaw??seatShift?.facing??view.yaw
-  const body=f?.yaw??(game.sailing?skiff.yaw:view.yaw+fold*wrap(facing-view.yaw)+(stroke?.yaw||0))
+  const body=f?.yaw??(game.sailing?launchPose().yaw:view.yaw+fold*wrap(facing-view.yaw)+(stroke?.yaw||0))
   const flags=(r?1:0)|(r?.sitting?2:0)|(onSill()?4:0)|(gait.swimming?8:0)|
     (gait.air?16:0)|(game.sailing?64:0)|(f?32:stroke?128:stone?256:0)
   const stride=gait.side*cos(gait.phase*PI)*gait.weight
@@ -19,9 +19,9 @@ function companionPose(){
   const phase=gait.swimming?gait.stroke:gait.air?step(5.4,.33,abs(gait.vy)):
     sin(PI*clamp(gait.landAge/.24))*min(1,gait.impact)
   const foot=game.sailing?eye.y-eye.lift:gait.air?gait.altitude:eye.foot
-  const atHelm=game.sailing&&!skiff.transfer&&!f
+  const berth=game.sailing&&!skiff.transfer?boatSlot()+1:0
   const row=[view.x,foot,view.z,wrap(view.yaw),view.pitch,
-    stride,flags,clamp(game.age-wavedAt,0,2),r?.u??Number(atHelm),r?.v||0,phase,gait.weight,
+    stride,flags,clamp(game.age-wavedAt,0,2),r?.u??berth,r?.v||0,phase,gait.weight,
     fold,top,wrap(body)]
   if(f)row.push(linePhases.indexOf(f.phase),f.t,f.range,catchNames.indexOf(f.species),Number(!!f.caught),...f.hook||[f.x,0,f.z])
   else if(stroke)row.push(actors.cats.indexOf(pat.target),stroke.reach,max(0,stroke.t))
@@ -32,6 +32,7 @@ function validPose(r){
   if(!Array.isArray(r))return false
   const flags=r[6]
   if(!Number.isInteger(flags)||flags<0||flags>=512)return false
+  if(flags&64&&(flags&~(64|32)||!Number.isInteger(r[8])||r[8]<0||r[8]>BOAT_SEATS.length))return false
   const size=flags&32?23:flags&128?18:flags&256?21:15
   if(!finiteRow(r,size)||abs(r[0])>=10000||abs(r[2])>=10000||r[1]<-6||r[1]>=200||
     abs(r[3])>=3.15||abs(r[4])>=1.6||abs(r[5])>1.2||r[7]<0||r[7]>2||abs(r[8])>13||
@@ -47,7 +48,7 @@ function validPose(r){
 }
 function remoteLine(row,x,y,z,t){
   const boat=!!(row[6]&64)
-  return {x,z,yaw:row[14],boat,handsY:y+(boat?1.347:1.6),phase:linePhases[row[15]],t,
+  return {x,z,yaw:row[14],boat,handsY:y+(boat?row[8]>1?1.192:1.347:1.6),phase:linePhases[row[15]],t,
     range:row[17],species:catchNames[row[18]],caught:!!row[19],hook:row.slice(20)}
 }
 function drawCompanions(party,view){
@@ -60,7 +61,14 @@ function drawCompanions(party,view){
     const turn=(i,k=1)=>last[i]*k+wrap((next[i]-last[i])*k)*f
     const flags=next[6],yaw=turn(14),fold=blend(12),lift=next[13]||last[13]
     const sip=p.seat?.[0]==='tea-window'?sipping(p.seat[1]):null
-    const [x,y,z]=flags&1?onTrainLane(actors.train,blend(8),blend(9)):[blend(0),blend(1),blend(2)]
+    const seat=flags&64&&p.seat?.[0]==='@boat'&&next[8]===p.seat[1]+1?BOAT_SEATS[p.seat[1]]:null
+    const b=launchPose()
+    let [x,y,z]=flags&1?onTrainLane(actors.train,blend(8),blend(9)):[blend(0),blend(1),blend(2)]
+    if(seat){
+      const [u,v]=seat
+      x=b.x+u*cos(b.yaw)+v*sin(b.yaw)
+      z=b.z-u*sin(b.yaw)+v*cos(b.yaw)
+    }
     const d=near(x,z)
     if(d>144)continue
     if(p.stone&&d<39)skippingStone(p.stone)
@@ -76,16 +84,15 @@ function drawCompanions(party,view){
     const stroke=flags&8?{angle:last[6]&8?turn(10,TAU):TAU*next[10],weight:blend(11)}:null
     const jump=lerp(last[6]&16?last[10]:0,flags&16?next[10]:0,f)
     const land=lerp(last[6]&24?0:last[10],flags&24?0:next[10],f)
-    const walker=(angle,grips)=>dressWalker(p.look,angle,wave.up,wave.wrist,blink,d>19,
+    const walker=(angle,grips)=>dressWalker(p.look,angle,grips?0:wave.up,wave.wrist,blink,d>19,
       {lift,fold,stride:blend(5),pitch:clamp(blend(4)*.44,-.47,.48),jump,land,
-        headTurn:clamp(wrap(turn(3)-yaw),-.94,.94),rig,sip,pet,stroke,toss:p.stone?.t,grips})
+        headTurn:clamp(wrap(turn(3)-yaw),-.94,.94),rig,sip,pet,stroke,toss:p.stone?.t,grips,steer:grips?b.helm:0})
     const draw=()=>pose(x,y,z,0,()=>walker(yaw),0,aboard&&!actors.train.hill?RAIL_ROLL:0)
-    if(flags===64&&next[8]===1&&party.world.pilot===p.id){
-      const b=party.world.launch||skiff
+    if(seat){
       onSkiff(b,()=>{
         let grips
-        atWheel(b,()=>{grips=sides.map(s=>world([s*.146,.074,0]))})
-        pose(0,.342,HELM_Z,0,()=>walker(0,grips))
+        if(!p.seat[1]&&!(flags&32))atWheel(b,()=>{grips=sides.map(s=>world(wheelGrip(s)))})
+        pose(seat[0],p.seat[1]?.38:.342,seat[1],0,()=>walker(flags&32?yaw-b.yaw:0,grips))
       })
     }else if(aboard||roomAt(x,z,y))interior(draw,aboard)
     else draw()
@@ -100,14 +107,19 @@ function companionSeat(id,n){
 }
 function sharedVillage(s){
   const now=()=>performance.now()
-  let helm=null,heldAt=0,lastGroup=0,boatTick=0,remoteSeat=null,launch=null
+  let voyage=0,heldAt=0,lastGroup=0,remoteSeat=null,launch=null
   const pose=companionPose
-  const validSeat=a=>Array.isArray(a)&&a.length===2&&(a[0]==='@train'?
-    Number.isInteger(a[1])&&a[1]>=0&&a[1]<36:!!companionSeat(a[0],a[1]))
+  const onBoat=p=>p?.seat?.[0]==='@boat'
+  function pilot(){
+    for(const p of s.visitors.values())if(onBoat(p)&&p.seat[1]===0)return p.id
+    return null
+  }
+  const validSeat=a=>Array.isArray(a)&&a.length===2&&(a[0]==='@train'||a[0]==='@boat'?
+    Number.isInteger(a[1])&&a[1]>=0&&a[1]<(a[0]==='@train'?36:BOAT_SEATS.length):!!companionSeat(a[0],a[1]))
   const eachOther=fn=>{
     for(const p of s.visitors.values())if(p.id!==s.myId&&p.point)fn(p.point,p)
   }
-  function receivePose(p,n,row){
+  function receivePose(p,n,row,boat){
     if(!Number.isSafeInteger(n)||n<=(p.seq||0)||!validPose(row))return
     const prior=p.point,t=wallClock(),gap=t-p.when
     p.seq=n
@@ -115,15 +127,19 @@ function sharedVillage(s){
     p.last=sameFrame&&gap<.4?prior:row
     p.span=clamp(gap||1/15,.04,.125)
     p.point=row;p.when=t
-    if(s.host)s.play.sample(p.id,row,n)
+    if(s.host){
+      s.play.sample(p.id,row,n)
+      if(boat&&p.id===pilot()&&row[6]&64)steer(boat)
+    }
     if(row[6]&256){
       if(!p.stone||row[20]<p.stone.t-.4)p.stone=makeSkip(...row.slice(15,20))
       advanceSkip(p.stone,max(0,row[20]-p.stone.t))
     }else if(p.stone?.t<WINDUP)p.stone=null
   }
-  function receiveGroup(seq,members){
+  function receiveGroup(seq,members,boat){
     if(!Number.isSafeInteger(seq)||seq<=lastGroup||!Array.isArray(members)||members.length>4)return
     lastGroup=seq
+    if(boat&&pilot()!==s.myId&&validBoat(boat)&&boat[9]===voyage)applyBoat(boat)
     for(const row of members){
       if(!Array.isArray(row)||row.length!==2)continue
       const p=s.visitors.get(row[0])
@@ -134,6 +150,15 @@ function sharedVillage(s){
     const seat=s.me?.seat
     if(seat){
       if(remoteSeat&&remoteSeat[0]===seat[0]&&remoteSeat[1]===seat[1])return
+      if(onBoat(s.me)){
+        const swap=remoteSeat?.[0]==='@boat'
+        if(!swap&&(game.ride||game.fishing||game.seat||gait.air||gait.crossing||near(skiff.x,skiff.z)>5.2)){
+          s.command('unboard');return
+        }
+        remoteSeat=seat
+        boardSkiff(true)
+        return
+      }
       if(seat[0]==='@train'){
         const r=game.ride,slot=cushionSlot(seat[1])
         if(!r||r.sitting||r.adjust||onSill()||abs(r.u-slot.u)>3.3){s.command('stand');return}
@@ -151,8 +176,15 @@ function sharedVillage(s){
       eye.yaw=wrap((slot.yaw??b.yaw)+(slot.look||0));eye.pitch=slot.top?-.165:-.093
       moveToSeat(before,slot.top??b.top)
     }else if(remoteSeat){
-      const i=remoteSeat[1]
+      const [kind,i]=remoteSeat
       remoteSeat=null
+      if(kind==='@boat'){
+        if(game.sailing){
+          held.clear();cancelFishing()
+          skiff.transfer={ashore:i,i:skiff.dock,step:0,x:eye.x,y:eye.y,z:eye.z,yaw:eye.yaw,pitch:eye.pitch}
+        }
+        return
+      }
       if(game.ride?.sitting)trainSeat(true,null)
       else if(game.seat){
         const slot=benchSlots(game.seat)[i],before={...seatView(),facing:slot.yaw??game.seat.yaw}
@@ -195,52 +227,82 @@ function sharedVillage(s){
       shrineBell.last=game.age
       if(near(shrineBell.x,shrineBell.z)<40)audio?.chime(soundPath({...shrineBell,y:29.26},4,40))
     }
-    else if(kind==='pilot'){
-      if(!game.sailing&&boatAction()?.id==='sail'){
-        helm=s.myId;heldAt=now();boardSkiff(true)
-      }else s.command('moored',boatState())
-    }
   }
+  // A seat change on the ordered channel starts a new helm generation.
+  // The 15 Hz pose lane may drop or reorder frames, but never change seats.
   function boatState(){
     const b=skiff
-    return [b.x,b.z,b.yaw,b.dock,b.speed,b.turn,b.foam,b.helm,Number(b.anchored)].map(rounded)
+    return [b.x,b.z,b.yaw,b.dock,b.speed,b.turn,b.foam,b.helm,Number(b.anchored),voyage].map(rounded)
   }
-  function applyBoat(a,guest=false){
-    if(!finiteRow(a,9)||abs(a[0])>10000||abs(a[1])>10000||abs(a[2])>3.15||
-      ![0,1].includes(a[3])||abs(a[4])>5||abs(a[5])>1.6||abs(a[6])>1.1||abs(a[7])>1.6||![0,1].includes(a[8]))return false
-    if(guest&&dist(skiff.x,skiff.z,a[0],a[1])>max(4,min(18,(now()-heldAt)*.006)))return false
+  function validBoat(a){
+    return finiteRow(a,10)&&abs(a[2])<=3.15&&[0,1].includes(a[3])&&
+      abs(a[4])<=4.46&&abs(a[5])<=.95&&a[6]>=0&&a[6]<=1&&abs(a[7])<=.95&&
+      [0,1].includes(a[8])&&Number.isSafeInteger(a[9])&&a[9]>=0
+  }
+  function applyBoat(a){
     ;[skiff.x,skiff.z,skiff.yaw,skiff.dock,skiff.speed,skiff.turn,skiff.foam,skiff.helm]=a
     skiff.anchored=!!a[8]
-    return true
+    if(game.fishing&&ridingAlong()&&skiffMoving())cancelFishing()
+  }
+  function syncBoat(a,first=false){
+    if(!validBoat(a)||!first&&a[9]<=voyage)return
+    voyage=a[9]
+    applyBoat(a)
+    launch=null
+  }
+  function steer(a){
+    if(!validBoat(a)||a[9]!==voyage||a[8]||a[3]!==skiff.dock)return
+    const dt=clamp((now()-heldAt)*.001,.1,3)
+    if(dist(skiff.x,skiff.z,a[0],a[1])>dt*5+.64||abs(wrap(skiff.yaw-a[2]))>dt+.24)return
+    applyBoat(a);heldAt=now()
   }
   function check(){
-    if(helm===s.myId){
-      if(!game.sailing){s.command('moored',boatState());helm=null}
-      else if(!s.host)s.command('steer',boatState())
-    }else if(s.host&&helm!==null&&now()-heldAt>12000){
-      helm=null;moorAt(skiff.dock)
-    }
+    const driver=pilot()
+    if(s.host&&driver!==null&&driver!==s.myId&&now()-heldAt>1600)stopSkiff()
   }
   function release(p){
     clearTea(p.seat)
-    if(p.id===helm){helm=null;moorAt(skiff.dock)}
+    if(p.id===pilot()){
+      stopSkiff();skiff.anchored=!alongside()
+      voyage++;launch=null
+    }
+    p.seat=null
+  }
+  function crewChanged(p){
+    if(p===s.me)adjustSeat()
+    s.changed()
   }
   function command(p,[kind,id,value]){
     if(!s.host||!p||s.play.playing(p.id))return
-    const point=p===s.me?pose():p.point
-    if(kind==='stand'){
-      clearTea(p.seat)
-      p.seat=null
-      if(p===s.me)adjustSeat()
-      s.changed();return
-    }
-    if(kind==='steer'||kind==='moored'){
-      if(p.id!==helm)return
-      if(applyBoat(id,p!==s.me)){
-        heldAt=now()
-        if(kind==='moored')helm=null
-      }
+    // Reboarding can beat the first walking sample on the unordered channel.
+    if(kind==='boat'&&!validPose(id))return
+    const point=kind==='boat'?id:p===s.me?pose():p.point
+    if(onBoat(p)){
+      const driver=p.seat[1]===0
+      if(kind==='helm'&&!driver&&pilot()===null){
+        p.seat=['@boat',0];skiff.anchored=false;heldAt=now();voyage++;launch=null
+      }else if(kind==='moored'&&driver&&validBoat(id)&&id[9]===voyage){
+        const b=BERTHS[id[3]]
+        if(dist(skiff.x,skiff.z,b.x,b.z)>3.5||dist(id[0],id[1],b.x,b.z)>.02||abs(sin(id[2]-b.yaw))>.01)return
+        applyBoat(id);release(p)
+      }else if(kind==='ashore'&&!driver){
+        if(!alongside())return tell(p,'busy')
+        release(p)
+      }else if(kind==='unboard'){
+        release(p)
+      }else if(kind==='return'){
+        release(p)
+        if(![...s.visitors.values()].some(onBoat)){moorAt(skiff.dock);voyage++}
+      }else return
+      crewChanged(p)
       return
+    }
+    if(kind==='return'&&skiff.anchored&&![...s.visitors.values()].some(onBoat)){
+      moorAt(skiff.dock);voyage++;s.changed();return
+    }
+    if(kind==='stand'){
+      clearTea(p.seat);p.seat=null
+      crewChanged(p);return
     }
     if(!point)return
     const [x,y,z,,,,flags]=point
@@ -274,8 +336,14 @@ function sharedVillage(s){
       if(p===s.me)adjustSeat()
       s.changed()
     }else if(kind==='boat'){
-      if(helm!==null||p.seat||gap(skiff.x,skiff.z)>4.6||flags&49)return tell(p,'busy')
-      helm=p.id;heldAt=now();tell(p,'pilot')
+      const pier=BERTHS[skiff.dock]
+      const swim=flags&8&&y<0&&y>=FLOAT_FLOOR-.1&&hullGap(x,z,skiff.x,skiff.z,skiff.yaw,.781)<1.7
+      const quay=alongside()&&abs(y-2.04)<.16&&gap(pier.landX,pier.landZ)<2.08&&onPier(x,z)
+      if(p.seat||flags&113||(!swim&&!quay)||skiffMoving())return tell(p,'busy')
+      p.seat=RoomRules.chooseSeat(s.visitors,p.id,'@boat',BOAT_SEATS.length,[0,1,2,3])
+      if(!p.seat)return tell(p,'full')
+      if(p.seat[1]===0){heldAt=now();skiff.anchored=false;voyage++;launch=null}
+      crewChanged(p)
     }else if(kind==='fire'&&gap(camp.x,camp.z)<4.4&&canRekindle()){
       weather.doused=false;weather.fire=max(.16,weather.fire);camp.kindled=game.tide
     }else if(kind==='door'&&Number.isInteger(id)&&[0,1].includes(value)){
@@ -313,25 +381,27 @@ function sharedVillage(s){
       if(k>=0)s.command('door',k,visitorRooms[k].target)
     }
   }
-  const scene=sharedScene(s,()=>helm,h=>{helm=h},boatState,applyBoat)
+  const scene=sharedScene(s)
   function frame(dt){
     for(const p of s.visitors.values())if(p.stone&&!advanceSkip(p.stone,dt))p.stone=null
-    if(s.myId===helm&&!s.host&&game.sailing&&(boatTick+=dt)>=.095){
-      boatTick=0;s.command('steer',boatState())
-    }
     scene.follow(dt)
     // Only smooth the visible hull. Steering, collisions and relayed snapshots
     // keep the authoritative position, even on a spectator's slow connection.
+    const helm=pilot(),heading=launch?.yaw
     if(helm===null||helm===s.myId)launch=null
     else{
       const k=1-exp(-dt*9)
       if(!launch||dist(launch.x,launch.z,skiff.x,skiff.z)>4)launch={...skiff}
-      for(const key of ['x','z','helm','turn','speed'])launch[key]=lerp(launch[key],skiff[key],k)
+      for(const key of ['x','z','helm','turn','speed','foam'])launch[key]=lerp(launch[key],skiff[key],k)
       launch.yaw=wrap(launch.yaw+wrap(skiff.yaw-launch.yaw)*k)
+    }
+    if(ridingAlong()&&!skiff.transfer){
+      if(heading!=null)eye.yaw=wrap(eye.yaw+wrap(launchPose().yaw-heading))
+      skipperView()
     }
     s.play.frame(dt)
   }
   return {pose,receivePose,receiveGroup,sitDown,adjustSeat,validSeat,check,release,command,event,
     draw:view=>drawCompanions(s,view),hazard,occupied,nearOthers,interact,frame,
-    snapshot:scene.snapshot,restore:scene.restore,get pilot(){return helm},get launch(){return launch}}
+    snapshot:scene.snapshot,restore:scene.restore,boatState,validBoat,syncBoat,get pilot(){return pilot()},get launch(){return launch}}
 }

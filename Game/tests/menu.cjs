@@ -31,6 +31,15 @@ run(async(page,shot)=>{
   // The title has two entry points and three tools. All five must remain
   // reachable even in a short window or with the keyboard alone.
   const initial=page.viewportSize()
+  const checkFit=async selector=>{
+    await page.evaluate(()=>document.fonts.ready)
+    for(const [width,height] of [[320,568],[375,667],[390,844],[1024,600],[1440,900]]){
+      await page.setViewportSize({width,height})
+      assert(await page.locator(selector).evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1),
+        selector+' overflows at '+width+'×'+height)
+    }
+    await page.setViewportSize(initial)
+  }
   for(const [width,height] of [[320,568],[568,320],[1024,600]]){
     await page.setViewportSize({width,height})
     const buttons=await page.locator('#title button:visible').evaluateAll(list=>list.map(b=>{
@@ -44,12 +53,14 @@ run(async(page,shot)=>{
   await page.locator('#together').focus()
   await key('Enter')
   await page.locator('#social').waitFor()
+  await checkFit('#social')
   await key('Escape')
   assert.equal(await page.evaluate(()=>document.activeElement.id),'together')
   await key('Tab')
   assert.equal(await page.evaluate(()=>document.activeElement.id),'start')
   await page.locator('#titleSettings').click()
   await idle('preferences')
+  await checkFit('#menu main')
   // Short viewports scroll only the fields. Returning focus must reveal the
   // language selector even if the previous visit ended at the bottom.
   const viewport=page.viewportSize()
@@ -58,12 +69,16 @@ run(async(page,shot)=>{
     const box=el.getBoundingClientRect(),panel=el.closest('main').getBoundingClientRect()
     return document.activeElement===el&&box.top>=panel.top&&box.bottom<=panel.bottom
   })
+  assert.deepEqual(await page.locator('#options details').evaluateAll(list=>list.map(d=>d.open)),[true,false,false])
+  await page.locator('#displayOptions summary').focus()
+  await key('Enter')
   await page.locator('#showFps').focus()
   assert(await inPanel('#showFps'))
   await key('Escape')
   await key('Enter')
   assert(await inPanel('#language'),'Reopened settings must show the focused language field')
   await page.setViewportSize(viewport)
+  await page.click('#walkOptions summary')
   const pace=page.locator('#pace')
   await pace.focus()
   for(const [k,label] of [['Home','0.9 m/s'],['End','2.8 m/s']]){

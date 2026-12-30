@@ -22,6 +22,7 @@ run(async(page,shot)=>{
   }
   assert.deepEqual(await read(),['auto',0,false,1280,1])
   await settings()
+  await page.click('#displayOptions summary')
   for(const [q,width] of [['high',1280],['eco',1024],['auto',1280]]){
     const prior=await read()
     await select('quality',q)
@@ -34,6 +35,7 @@ run(async(page,shot)=>{
   const meter=page.locator('#fpsReadout')
   await select('fpsLimit',30)
   await page.locator('#showFps').check()
+  await page.click('#walkOptions summary')
   await page.locator('#drag').check()
   for(const [lang,term] of [['en','Unlimited'],['ko','무제한']]){
     await select('language',lang)
@@ -68,6 +70,7 @@ run(async(page,shot)=>{
   await page.keyboard.press('Escape')
   assert(await meter.isHidden())
   await page.locator('[data-tab=options]').click()
+  await page.click('#displayOptions summary')
   await select('quality','eco')
   await select('fpsLimit',0)
   await page.locator('#showFps').uncheck()

@@ -7,23 +7,12 @@
 <dialog id="social" class="bay" aria-labelledby="roomTitle">
   <div class="inset">
     <div class="bayHeading">
-      <div><div class="kicker">Afterglow &nbsp; / &nbsp; P1</div><h2 id="roomTitle" data-ko="함께 걷기">Walk together</h2></div>
+      <h2 id="roomTitle">Walk together</h2>
       <button class="circle" id="hideSocial" aria-label="Close" data-aria-ko="닫기"><svg><use href="#close"/></svg></button>
     </div>
     <section id="quay">
-      <svg id="harbor" aria-hidden="true" viewBox="0 0 450 90" preserveAspectRatio="xMidYMid slice">
-        <defs><linearGradient id="cove" x2="0" y2="1"><stop stop-color="#556b98"/><stop offset=".7" stop-color="#ffbc91"/><stop offset=".71" stop-color="#9a91a5"/><stop offset="1" stop-color="#436d88"/></linearGradient></defs>
-        <path fill="url(#cove)" d="M0 0h450v90H0z"/><circle cx="280" cy="50" r="15.5" fill="#fff3c8"/>
-        <g fill="#4c5675"><path d="M0 35l25 4 7-2 23 8 17-1 21 9 18-1 43 8H0zM372 61l17-5 8 1 25-11 28-4V61z"/></g>
-        <g fill="#1b3953"><path d="M0 45l6 1 27 2 24 9 26 1 14 8H0zM450 45l-20-1-18 6-23 10-29 4-12 4h102z"/>
-        <path d="M387 61l3-25h8l3 24zM388 36v-3h12v3zM389 28l5-5 5 5z"/><path d="M391 29h6v3h-6z" fill="#fff7c9"/>
-        <path d="M0 73h115v3H0zM76 76h3v14h-3zM104 76h3v14h-3zM69 73V59h29v14h-2v-5H71v5z"/>
-        <circle cx="77" cy="53" r="4"/><circle cx="88" cy="52" r="4.3"/><path d="M72 62q1-12 10-4l1 5q0-9 7-7l4 7z"/>
-        </g>
-        <g stroke="#ffe7b4" stroke-width="1.2"><path d="M259 65h40m-33 3h30m-26 3h13m-7 4h18m-27 3h13m-5 4h9"/></g>
-        <g stroke="#2d405b" stroke-width="1.4"><path d="M160 29q5 0 7 4 2-5 8-6m11-10q5 0 6 3 2-4 6-4m12 18q4-1 6 3 1-4 5-5"/></g>
-      </svg>
-      <p id="socialIntro" data-ko="친구와 나란히 걷거나, 네 사람이 한 벤치에 앉아 해가 지는 걸 바라봐요.">Meet at the lookout, catch the local train, or save a seat for a friend. Up to four walkers.</p>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 74" id="harbor" aria-hidden="true"><path fill="#81A6C2" d="M57.4 34.5H118Q118 37.3 117.42 40.4H64.3Q61.8 37 57.4 34.5ZM66.6 43H116.8Q116.14 46.3 114.85 49.1H70.6ZM72.7 51.7H113.3Q111.62 54.7 108.85 57.9H87C81.9 57.9 76 55.95 72.7 51.7ZM90 60.45H106.4Q100.1 66.8 90 60.45Z"/><path fill="#F4A962" d="M83.6 32.5a10 10 0 0 1 20 0Z"/><path fill="#385874" d="M2 39.4C12 31.7 47 26.4 61 41.6C70.8 52.15 66.3 56.2 86.2 60.8C92.6 62.35 97.6 66.25 101.1 71H29.2C13 71 2 58.9 2 43Z"/><path fill="#81A6C2" d="M2.6 49C4.7 42.3 16.6 38.2 21.7 50.6Q32 47 35 57.6Q46 54.9 50 71H29.1Q7.5 70.95 2.6 49Z"/><rect x="12" y="25" width="44.4" height="4.45" rx="1.4" fill="#385874"/><rect x="15.4" y="28" width="3.2" height="9.4" rx="0.4" fill="#385874"/><rect x="49.65" y="28" width="3.2" height="10.2" rx="0.4" fill="#385874"/><path fill="#385874" d="M18.9 25.2Q19.1 13.4 25.6 12.5Q32.4 12.95 32.6 25.2ZM21.6 9C20.1 5.4 22.9 1.75 26.3 2.15Q29.8 2 31.5 5.3L30.8 5.7Q32.2 11.85 26.8 13.76Q22.2 14 21.5 10.4L20.85 10.1Z"/><path fill="#385874" d="M35.9 25.4Q36.2 16.7 42.1 16.2Q47.8 16.5 48.75 25.4ZM36.85 14.1Q37.6 6.6 42 6.5Q46.8 6.5 47.6 14.4Q44.4 18.5 36.85 14.1Z"/><path fill="#385874" d="M22 28.6H25L26.1 35L23.2 35ZM27 28.5H30.4L31.7 34H28.3ZM38 28.6H45.35L46.4 35.8L39.2 34.6Z"/></svg>
+      <p id="socialIntro"></p>
       <div class="bayRow">
         <label class="field"><span data-ko="이번 산책에서 쓸 이름">Name for this walk</span>
           <input id="nickname" autocomplete="off" maxlength="18" spellcheck="false" dir="auto">
@@ -31,18 +20,19 @@
         <button class="smallOutline" id="chooseLook"><svg><use href="#hanger"/></svg><span data-ko="옷장">Wardrobe</span></button>
       </div>
       <div id="newVisit">
-        <label class="line"><span data-ko="초대 범위">Invitation</span><select id="linkMode"><option value="online" data-ko="인터넷으로 초대">Online link</option><option value="device" data-ko="이 브라우저의 다른 탭">Tabs on this browser</option></select></label>
+        <label class="line"><span data-ko="초대 방식">Invitation</span><select id="linkMode"><option value="online" data-ko="온라인 링크">Online link</option><option value="device" data-ko="다른 탭">Tabs on this browser</option></select></label>
       </div>
+      <p id="micNotice"><svg aria-hidden="true"><use href="#micOff"/></svg><span data-ko="마이크는 꺼진 채로 시작해요.">Your mic starts off.</span></p>
       <p class="note" id="privacy"></p>
       <button id="startRoom" class="bayAction"></button>
       <details id="pasteLink">
-        <summary data-ko="초대 링크가 있어요">I have an invitation</summary>
+        <summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 15 6-6m-4 8-2 2a4.25 4.25 0 0 1-6-6l4-4a4.25 4.25 0 0 1 6 0m0-2 2-2a4.25 4.25 0 0 1 6 6l-4 4a4.25 4.25 0 0 1-6 0"/></svg><span data-ko="초대 링크가 있어요">I have an invitation</span></summary>
         <label class="field"><span class="sr" data-ko="초대 링크">Invitation link</span><input type="text" id="visitLink" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="750" placeholder="https://…/#walk-…"></label>
         <button id="followLink" class="smallOutline" data-ko="초대 열기">Open invitation</button>
       </details>
     </section>
     <section id="connecting" hidden>
-      <p class="sailingMark"><svg><use href="#sunmark"/></svg></p>
+      <p class="sailingMark"><svg aria-hidden="true" viewBox="0 0 120 74"><use href="#harbor"/></svg></p>
       <p id="waitingText" role="status"></p>
       <button id="stopWaiting" class="smallOutline" data-ko="취소">Cancel</button>
     </section>

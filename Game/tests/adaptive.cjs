@@ -49,6 +49,7 @@ run(async page=>{
   await step(30,150,.86)
   await page.keyboard.press('Escape')
   await page.locator('[data-tab=options]').click()
+  await page.click('#displayOptions summary')
   await page.locator('#fpsLimit').selectOption('30')
   await page.locator('#resume').click()
   const start=await step(60,1,1)

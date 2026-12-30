@@ -1,6 +1,6 @@
 // Fixed fields only. Never merge arbitrary network properties into a model.
 // Fast group motion and slower world snapshots have independent sequence clocks.
-function sharedScene(s,driver,setDriver,boatState,applyBoat){
+function sharedScene(s){
   let revision=0,latest=0,targets=[]
   const numbers=(model,keys)=>keys.map(k=>rounded(model[k]||0))
   const folkKeys=['x','z','yaw','step','walk','pause','bow','turn','tilt','last','when']
@@ -16,7 +16,7 @@ function sharedScene(s,driver,setDriver,boatState,applyBoat){
       fixed:game.fixed,mode:weather.mode,forecast:prefs.weather,wet:weather.doused,sky:numbers(weather,skyKeys),
       train:[tr.delay,tr.pace,Number(tr.yielding)].map(rounded),ferry:rounded(ferry.time),
       folk:players().map(p=>numbers(p,folkKeys)),cats:actors.cats.map(p=>numbers(p,catKeys)),
-      boat:boatState(),driver:driver(),leap:pod.jump?numbers(pod.jump,leapKeys):null,
+      leap:pod.jump?numbers(pod.jump,leapKeys):null,
       doors:visitorRooms.map(r=>[r.target,rounded(r.open),r.page]),flowers:prefs.flowers,
       box:[Number(b.playing),rounded(b.t),b.note,rounded(b.angle)],
       tea:teaVisit?.order&&game.age-teaTime<18?[rounded(teaTime),Number(teaVisit.inside),teaVisit.cup,...teaVisit.order,...teaVisit.sips.map(rounded)]:null,
@@ -35,7 +35,6 @@ function sharedScene(s,driver,setDriver,boatState,applyBoat){
       finiteRow(data.train,3)&&data.train[0]>=0&&data.train[0]<=data.age+1&&data.train[1]>=0&&data.train[1]<=1&&
       rows(data.doors,visitorRooms.length,3)&&data.doors.every(([target,f,page],i)=>[0,1].includes(target)&&
         f>=0&&f<=1&&Number.isInteger(page)&&page>=0&&page<(visitorRooms[i].pictures?.length||1))&&
-      (data.driver===null||RoomRules.memberId(data.driver))&&finiteRow(data.boat,9)&&
       (data.leap===null||finiteRow(data.leap,leapKeys.length)&&data.leap[7]>.1&&data.leap[7]<2)&&
       finiteRow(data.box,4)&&data.box[1]>=0&&Number.isInteger(data.box[2])&&data.box[2]>=0&&data.box[2]<=boxTune.length&&
       Number.isInteger(data.flowers)&&data.flowers>=0&&data.flowers<bouquets.length&&
@@ -58,8 +57,6 @@ function sharedScene(s,driver,setDriver,boatState,applyBoat){
     train.delay=data.train[0]+drift*(1-data.train[1]);train.pace=data.train[1];train.yielding=!!data.train[2]
     trainJourney(game.age-train.delay,train);train.speed*=train.pace
     ferry.time=data.ferry;ferry.pos=ferryPose(ferry.time)
-    const me=driver()===s.myId&&game.sailing
-    if(!me){setDriver(data.driver);applyBoat(data.boat)}
     data.doors.forEach(([target,f,page],i)=>{
       const r=visitorRooms[i]
       r.page=page;r.target=target

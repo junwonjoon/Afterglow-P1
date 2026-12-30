@@ -33,6 +33,7 @@ run(async(page,shot,dir,url)=>{
   assert.equal((await state()).clock,960)
   await key('Escape')
   await page.locator('[data-tab=options]').click()
+  await page.click('#walkOptions summary')
   await page.locator('#drag').check()
   await page.locator('#resume').click()
   const old=await state()

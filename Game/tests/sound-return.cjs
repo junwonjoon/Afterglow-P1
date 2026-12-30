@@ -28,6 +28,7 @@ run(async page=>{
     assert(sample.rms>.00035&&sample.rms<.25,label+' inaudible or overloaded')
   }
   await click('#titleSettings')
+  await click('#walkOptions summary')
   await page.check('#drag')
   await slider('song',0)
   await slider('steps',0)

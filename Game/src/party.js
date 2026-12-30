@@ -1,7 +1,7 @@
 // The host owns admission, occupancy, shared events and the world clock.
 // The joiner sees no village data until control + pose lanes pass the handshake.
 function seaParty({name,mode,invite,notify}){
-  const host=!invite,online=mode==='online',version=2,door=RoomRules.door()
+  const host=!invite,online=mode==='online',version=3,door=RoomRules.door()
   const visitors=new Map(),links=new Map(),sound=voiceMix()
   const ticket=Invitations.randomId(),now=()=>performance.now()
   const digits=String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0')
@@ -18,7 +18,7 @@ function seaParty({name,mode,invite,notify}){
   }
   const command=(...args)=>host?world.command(self(),args):send(0,['use',...args])
   function list(){
-    return ['members',spatial,Array.from(visitors.values(),p=>[p.id,p.name,p.look,p.mic,p.seat])]
+    return ['members',spatial,Array.from(visitors.values(),p=>[p.id,p.name,p.look,p.mic,p.seat]),world.boatState()]
   }
   function changed(){
     if(host&&live())publish(list())
@@ -113,8 +113,8 @@ function seaParty({name,mode,invite,notify}){
     }
   }
   function receiveMembers(data){
-    const [,space,rows]=data
-    if(typeof space!=='boolean'||!Array.isArray(rows)||rows.length>4||!rows.length)return
+    const [,space,rows,boat]=data
+    if(!world.validBoat(boat)||typeof space!=='boolean'||!Array.isArray(rows)||rows.length>4||!rows.length)return
     const ids=new Set(),taken=new Set()
     for(const row of rows){
       if(!Array.isArray(row)||row.length!==5)return
@@ -139,7 +139,7 @@ function seaParty({name,mode,invite,notify}){
       Object.assign(p,{name:n,look,mic:id===myId?!!media:mic,seat})
       visitors.set(id,p)
     }
-    if(active)world.adjustSeat()
+    if(active){world.syncBoat(boat);world.adjustSeat()}
     for(const id of ids)if(id&&id!==myId&&!links.has(id))createLink(id,null,true)
     event('members')
     return true
@@ -159,7 +159,7 @@ function seaParty({name,mode,invite,notify}){
     const person=visitors.get(id)
     if(!person)return
     if(fast){
-      if(type==='walk')world.receivePose(person,val,m[2])
+      if(type==='walk')world.receivePose(person,val,m[2],m[3])
       return
     }
     if(type==='bye')reject(p,'left')
@@ -176,7 +176,7 @@ function seaParty({name,mode,invite,notify}){
     const [type,val,arg,spot]=m
     if(fast){
       if(!active)return
-      if(type==='walk')world.receiveGroup(val,arg)
+      if(type==='walk')world.receiveGroup(val,arg,spot)
       if(type==='scene')world.restore(val)
       return
     }
@@ -188,6 +188,7 @@ function seaParty({name,mode,invite,notify}){
       }else if(type==='enter'&&myId&&Array.isArray(val)&&receiveMembers(val)){
         active=true;bus?.close();bus=null
         event('ready',attempt.spot)
+        world.syncBoat(val[3],true)
         world.restore(arg,true)
         connectMic(links.get(0))
         changed()
@@ -337,10 +338,10 @@ function seaParty({name,mode,invite,notify}){
     if(host)play.sample(myId,point,beat)
     if(host){
       if(visitors.size>1){
-        publish(['walk',beat,Array.from(visitors.values(),p=>[p.id,p.point]).filter(x=>x[1])],true)
+        publish(['walk',beat,Array.from(visitors.values(),p=>[p.id,p.point]).filter(x=>x[1]),world.pilot===null?null:world.boatState()],true)
         if(t>=nextScene){nextScene=t+240;publish(['scene',world.snapshot()],true)}
       }
-    }else send(0,['walk',beat,point],true)
+    }else send(0,['walk',beat,point,world.pilot===myId?world.boatState():null],true)
     for(const [id,v] of visitors)if(id!==myId)sound.place(id,v.point,spatial,v.mic&&!play.quiet?v.volume:0)
     if(media&&$('social').open&&$('voiceSettings').open)$('micLevel').value=sound.peak()
     if(studioFrame++%6===0)world.check()

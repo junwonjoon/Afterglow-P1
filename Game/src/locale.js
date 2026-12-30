@@ -11,7 +11,7 @@ const copy={
     ['늦은 오후','금빛 해넘이','푸른 저녁','별밤','아침빛']
   ],
   loading:['Waking the village…','마을을 불러오는 중…'],
-  begin:['Begin walk','산책 시작'],continue:['Continue','이어서 걷기'],
+  begin:['Walk solo','혼자 걷기'],continue:['Continue','이어서 걷기'],
   mute:['Mute sound','소리 끄기'],unmute:['Unmute sound','소리 켜기'],
   hillStation:['Hilltop Station','언덕역'],trainName:['Coastal Line','바닷길 전철'],
   board:['Walk aboard','걸어서 탑승'],alight:['Walk out to the platform','승강장으로 걸어서 내리기'],
@@ -33,6 +33,8 @@ const copy={
   plumCup:['Plum blossom','매화 잔'],seaCup:['Blue waves','푸른 물결 잔'],
   cast:['Cast a line','낚싯줄 던지기'],reel:['Pull back','줄 거두기'],
   sail:['Take the boat','배 타기'],moor:['Tie up and step ashore','배를 매고 잔교로 내리기'],
+  passage:['Join the boat','함께 배 타기'],ashore:['Step onto the pier','잔교로 내리기'],
+  aboard:['Riding along','배에 함께 탔어요'],takeHelm:['Take the helm','운전대 잡기'],
   boatIcon:['Boat · yellow landings','배 · 노란 접안 지점'],
   bayName:['Evening Bay','저녁빛 만'],returnBoat:['Continue by boat','배에서 이어가기'],
   steer:['Steer','방향'],throttle:['Ahead / astern','전진 · 후진'],slowBoat:['Slow down to moor','속도를 줄여 접안하기'],

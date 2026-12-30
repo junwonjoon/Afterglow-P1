@@ -509,7 +509,7 @@ function moorLine(tie){
   }
 }
 const hullSections=[[-3.575,.834,.853],[-2.614,1.073,.734],[-.149,1.149,.646],[1.634,1.017,.741],[2.81,.588,.938],[3.598,0,1.167]]
-function boatShape(c,cabin,full,tie){
+function boatShape(c,cabin,full,tie,launch=false){
   const d=cabin?1:.781
   {
     const sections=hullSections
@@ -551,7 +551,7 @@ function boatShape(c,cabin,full,tie){
         box(0,.825,-2.363,1.24,.575,.869,0x74928d)
       }
     }else{
-      for(let i=0;i<3;i++)box(0,.431,i*.916-1.087,1.439,.078,.243,0xeab493,PLANKS)
+      if(!launch)for(let i=0;i<3;i++)box(0,.431,i*.916-1.087,1.439,.078,.243,0xeab493,PLANKS)
       box(0,.635,-2.71,.493,.93,.455,0x344254)
     }
     if(full)for(const s of sides)for(let i=0;i<3;i++){
@@ -681,7 +681,7 @@ function transit(t){
   }
   for(let i=0;i<=12;i++){
     if(i===SKIFF_ID){
-      const b=game.party?.world.launch||skiff,[y,tip,roll]=boatLevel(b)
+      const b=launchPose(),[y,tip,roll]=boatLevel(b)
       matrix(i,b.x,y,b.z,b.yaw,tip,roll)
       continue
     }

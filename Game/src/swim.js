@@ -70,8 +70,9 @@ function canLeaveBoat(){
   if(!game.sailing||game.fishing||b.transfer||abs(b.speed)>.09||abs(b.turn)>.06||directionHeld())return null
   if(BERTHS.some(d=>dist(b.x,b.z,d.x,d.z)<3.47))return null
   const side=sin(eye.yaw-b.yaw)<0?-1:1
+  const u=ridingAlong()?BOAT_SEATS[boatSlot()][1]:0
   for(const s of [side,-side]){
-    const x=b.x+cos(b.yaw)*s*1.94,z=b.z-sin(b.yaw)*s*1.94
+    const x=b.x+cos(b.yaw)*s*1.94+sin(b.yaw)*u,z=b.z-sin(b.yaw)*s*1.94+cos(b.yaw)*u
     if(heightAt(x,z)<WADE_OUT&&blankWater(x,z,.39)&&hasClearance(x,z)){
       return {x,z}
     }
@@ -81,7 +82,7 @@ function canLeaveBoat(){
 function leaveBoat(){
   const p=canLeaveBoat()
   if(!p)return
-  skiff.speed=skiff.turn=skiff.helm=skiff.foam=0
+  if(!ridingAlong())stopSkiff()
   skiff.transfer={jump:p,x:eye.x,y:eye.y,z:eye.z,step:0}
   held.clear();touchWalk()
 }
@@ -94,10 +95,13 @@ function boatDive(a,t){
   const f=prefs.reduced?1:clamp(t/.93)
   eye.x=lerp(a.x,a.jump.x,smooth(f));eye.z=lerp(a.z,a.jump.z,smooth(f))
   eye.y=lerp(a.y,FLOAT_FLOOR+1.6,f)+2.25*f*(1-f)
-  eye.lift=lerp(1.295,1.6,f)
+  eye.lift=lerp(ridingAlong()?1.14:1.295,1.6,f)
   if(f===1){
-    skiff.anchored=true;skiff.transfer=null
-    swimAt(a.jump.x,a.jump.z);wetLanding();remember()
+    if(!ridingAlong())skiff.anchored=true
+    skiff.transfer=null
+    swimAt(a.jump.x,a.jump.z);wetLanding()
+    game.party?.command('unboard')
+    remember()
   }
 }
 function waterAction(){

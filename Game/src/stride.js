@@ -82,6 +82,10 @@ function jump(){
   refreshHud(true)
 }
 function useSeat(){
+  if(game.sailing){
+    if(ridingAlong()&&!game.fishing&&!skiff.transfer&&game.party.world.pilot===null)game.party.command('helm')
+    return
+  }
   if(game.seat){stand();return}
   const chair=nearestSeat()
   if(chair)sit(chair)

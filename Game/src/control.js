@@ -171,7 +171,10 @@ function refreshHud(force=false){
   else if(game.ride&&!onSill())parts.push('<kbd>F</kbd>'+tr('sit'))
   else if(seat)parts.push('<kbd>F</kbd>'+tr(seat===camp.seat&&!weather.doused?'byFire':'sit'))
   if(game.sailing&&!game.fishing&&!skiff.transfer){
-    if(!action||action.id==='moor'){
+    if(ridingAlong()){
+      if(game.party.world.pilot===null)parts.push('<kbd>F</kbd>'+tr('takeHelm'))
+      else if(!action)parts.push(tr('aboard'))
+    }else if(!action||action.id==='moor'){
       parts.push('<kbd>W S</kbd>'+tr('throttle'),'<kbd>A D</kbd>'+tr('steer'))
       if(!action&&BERTHS.some(b=>near(b.x,b.z)<4.85))parts.push(tr('slowBoat'))
       else if(!action&&abs(skiff.speed)<.12&&!directionHeld())parts.push(tr('faceWater'))
@@ -284,8 +287,7 @@ function startView(resume){
   }
 }
 function titleView(){
-  const still=game.visited||game.memory||game.trip||game.voyage||game.clock!==960||weather.mode!=='clear'||
-    innerWidth/innerHeight>1.79||innerWidth/innerHeight<1.47
+  const still=game.visited||game.memory||game.trip||game.voyage||game.clock!==960||weather.mode!=='clear'
   $('title').classList.toggle('returning',!!still)
   if(!still)return
   const previous={trip:game.trip,ride:game.ride,seat:game.seat,rested:game.rested,voyage:game.voyage,sailing:game.sailing}
@@ -357,12 +359,14 @@ function clearInput(){
 }
 function menuPage(id){
   const atTitle=game.phase==='preferences'
+  if($('menu').dataset.page!==id)$('menu').querySelector('main').scrollTop=0
   $('menu').dataset.page=id
   $('menuTitle').textContent=tr(atTitle?'settings':'pause')
   $('backHome').hidden=atTitle
   $('unfold').hidden=atTitle||!!game.party?.play?.quiet
-  $('toPier').hidden=atTitle||!!game.party&&game.party.world.pilot!==null&&game.party.world.pilot!==game.party.myId||!(game.sailing||gait.swimming||skiff.anchored&&!game.ride&&!game.seat&&!game.fishing)
-  $('toPier').textContent=game.sailing||skiff.anchored?tr('returnWithBoat'):tr('returnPier')
+  const personal=game.party&&[...game.party.visitors.values()].some(p=>p!==game.party.me&&p.seat?.[0]==='@boat')
+  $('toPier').hidden=atTitle||!!skiff.transfer||!(game.sailing||gait.swimming||!personal&&skiff.anchored&&!game.ride&&!game.seat&&!game.fishing)
+  $('toPier').textContent=!personal&&(game.sailing||skiff.anchored)?tr('returnWithBoat'):tr('returnPier')
   $('menu').classList.toggle('atTitle',atTitle)
   document.querySelectorAll('[data-tab]').forEach(button=>{
     const on=button.dataset.tab===id
@@ -490,7 +494,12 @@ function bindControls(){
   $('atlas').onclick=e=>{if(e.target===$('atlas'))closeMap()}
   $('dismiss').onclick=$('resume').onclick=()=>resumeGame()
   $('backHome').onclick=goHome
-  $('toPier').onclick=()=>{if(game.phase==='menu'&&!$('toPier').hidden){stepOnPier(skiff.dock);resumeGame()}}
+  $('toPier').onclick=()=>{
+    if(game.phase!=='menu'||$('toPier').hidden)return
+    stepOnPier(skiff.dock,undefined,boatSlot())
+    game.party?.command('return')
+    resumeGame()
+  }
   $('menu').addEventListener('click',e=>{if(e.target===$('menu'))resumeGame()})
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>menuPage(b.dataset.tab))
   document.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>preview(Number(b.dataset.at)))
@@ -549,7 +558,7 @@ function bindControls(){
     if(game.phase==='menu'||game.phase==='preferences'){
       if(k==='Escape'){e.preventDefault();if(!e.repeat)resumeGame(null,true)}
       if(k==='Tab'){
-        const buttons=Array.from($('menu').querySelectorAll('button, input, select')).filter(b=>!b.disabled&&b.getClientRects().length)
+        const buttons=Array.from($('menu').querySelectorAll('button, input, select, summary')).filter(b=>!b.disabled&&b.getClientRects().length)
         const first=buttons[0],last=buttons.at(-1)
         if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
         else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
@@ -667,7 +676,7 @@ function advance(seconds){
       if(!game.party?.play?.active&&!game.fishing&&!game.sailing&&!gait.swimming&&!roomAt(eye.x,eye.z,gait.sole))quietTime(seconds)
       else if(stillness.active)stillness.active=null
     }
-  }
+  }else if(game.party&&game.sailing)sailing(min(.12,seconds),0,0)
   updateLife(seconds)
   // Shared cars keep rolling while the passenger looks at a map or opens
   // the friends panel. The remote voice and camera stay in the same car.

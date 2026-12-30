@@ -2,7 +2,7 @@
 // All looks share the same eye, hip, hand and sole positions. Local adapters
 // use the village's own geometry, skin expression, jacket and limb routines.
 function dressWalker(look,direction=0,greet=0,sway=0,blink=false,far=false,
-    {fold=0,lift=0,stride=0,pitch=0,headTurn=0,jump=0,land=0,rig,sip,pet,stroke,toss,grips}={}){
+    {fold=0,lift=0,stride=0,pitch=0,headTurn=0,jump=0,land=0,rig,sip,pet,stroke,toss,grips,steer=0}={}){
   const [skinID,hairShape,hairID,glasses,hat,jacket,coatID,lower,pantsID,shoes,bag]=look
   const color=(field,n)=>walkLooks.fields[field][2][n]
   const skin=color(0,skinID),hair=color(2,hairID),coat=color(6,coatID),pants=color(8,pantsID)
@@ -158,7 +158,7 @@ function dressWalker(look,direction=0,greet=0,sway=0,blink=false,far=false,
             elbow=add(mix(shoulder,hand,.54),[s*.068,-.146,-.076])
           }else if(grips){
             hand=local(grips[s>0?1:0])
-            elbow=add(mix(shoulder,hand,.5),[s*.074,-.094,-.043])
+            elbow=add(mix(shoulder,hand,.5),[s*.074,-.111-s*steer*.034,-.043])
           }else if(stroke){
             const out=(.5-.5*cos(stroke.angle-1.14))*stroke.weight
             const reach=(.5-.5*cos(stroke.angle+.96))*stroke.weight
@@ -210,6 +210,6 @@ function dressWalker(look,direction=0,greet=0,sway=0,blink=false,far=false,
         }
       }
       pose(0,.735,.051,headTurn*(1-bend)-.075*greet,head,-.028*greet-pitch-.124*(sip?.tilt||0)-.237*bend,.07*greet)
-    },.821*bend+.072*jump+.119*land+(grips?.151:0))
+    },.821*bend+.072*jump+.119*land+(grips?.151:0),-.079*steer)
   })
 }

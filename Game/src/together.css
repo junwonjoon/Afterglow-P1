@@ -19,7 +19,50 @@
 .bayHeading h2{letter-spacing:0;line-height:1.15;font-size:clamp(29px,3.9vh,36px)}
 .kicker{font-size:11px;font-weight:650;text-transform:uppercase;color:var(--gold);letter-spacing:.19em;margin-bottom:6px}
 .bay .circle{height:37px;width:37px}
-#harbor{width:100%;height:clamp(60px,10vh,89px);border-radius:11px;stroke:none}
+#social{max-height:92.5dvh;overflow:auto;overscroll-behavior:contain}
+#social .inset{padding:clamp(14px,3vh,30px) var(--pad) clamp(13px,2.6vh,24px)}
+#social .bayHeading{margin-bottom:clamp(12px,2vh,20px)}
+#harbor{width:auto;height:clamp(64px,10.2vh,93px);margin:auto;stroke:none}
+#quay #socialIntro{
+  font-size:1rem;text-align:center;line-height:1.62;white-space:pre-line;
+  text-wrap:balance;margin:clamp(12px,2vh,18px) 0 clamp(18px,3.5vh,32px)
+}
+#social .smallOutline{background:#fff9;border-color:transparent;font-weight:595}
+#social .bayAction,#social .smallOutline{white-space:normal;line-height:1.35}
+#social .bayText{color:var(--ink);border-radius:7px}
+#social input:not([type=range]){color:var(--ink);background:#fff9;border-color:#587696;min-height:44px;font-size:16px}
+#social #nickname,#chooseLook{height:clamp(46px,5.9vh,52px)}
+#social .field span,#social .note,#social summary,#social .guest small,#social output{font-size:.875rem;color:var(--ink)}
+#social .field span{font-weight:600}
+#quay .line{font-size:.96rem;margin-block:clamp(10px,2.3vh,20px)}
+#social #micNotice{
+  display:flex;align-items:center;gap:7px;font-size:.92rem;
+  margin:0 0 12px;border-top:1px solid var(--rule);padding-top:clamp(14px,2.7vh,25px)
+}
+#micNotice svg,#pasteLink svg{width:18px;height:18px;flex:none}
+#quay #privacy{margin:0 0 clamp(22px,4.5vh,44px);line-height:1.67;text-wrap:pretty;overflow-wrap:anywhere}
+#quay #startRoom{min-height:clamp(48px,6.55vh,58px);font-size:1rem}
+#pasteLink summary{justify-content:center;min-height:48px;margin-top:6px;padding:6px;font-weight:580}
+#social .bayStatus{color:#712f27;font-weight:620}
+#social #toggleMic[aria-pressed=true]{background:#c0dbd4;color:#173f41}
+#social .guest i{box-shadow:0 0 0 1px #3858746b}
+#social .bayRow:has(#copyLink) .bayAction{flex:1;min-width:0}
+#social .request button{min-height:38px}
+#social :is(.guest,.request,#roster,details){border-color:var(--rule)}
+#social .smallOutline:hover:enabled{background:#fff}
+@media(max-width:360px){
+  #social .bayRow{gap:7px}
+  #quay #socialIntro{font-size:.9375rem}
+  #social .smallOutline{padding-inline:9px}
+  #social #nickname{padding-inline:10px}
+}
+@media(max-height:755px){
+  #social .inset{padding-block:14px}
+  #quay #socialIntro{margin:10px 0 16px}
+  #quay .line{margin-block:6px 9px}
+  #quay #privacy{margin-bottom:16px;line-height:1.48}
+  #social #micNotice{padding-top:12px;margin-bottom:7px}
+}
 .bay p{margin:14px 0;line-height:1.55;font-size:15px}
 .bay .note,.field span,.guest small,.bayStatus{color:#c6d8e5;font-size:13px;line-height:1.55}
 .bay :disabled{opacity:.66;cursor:default}
@@ -38,7 +81,7 @@
 .bay :is(.bayStatus,#lookStatus):empty{display:none}
 #pasteLink .smallOutline{width:100%;margin-top:9px}
 #waitingText,#exitChoice,#connecting{text-align:center}
-.sailingMark svg{width:58px;height:42px;margin:32px auto 17px;stroke-width:2.3;color:var(--gold)}
+.sailingMark svg{width:108px;height:68px;margin:32px auto 17px;stroke:none}
 #connecting button{margin:8px auto 22px;min-width:128px}
 .guest,.request{padding:10px 0;border-top:1px solid #c4ddec2e;min-height:54px;font-size:14px;overflow-wrap:anywhere}
 .request{gap:10px;flex-wrap:wrap}
@@ -46,21 +89,27 @@
 .request .smallOutline,.guest button{min-height:32px;padding:6px 9px}
 #roster{border-bottom:1px solid #c4ddec2e;margin:6px auto}
 .guest i{display:block;width:11px;height:11px;border-radius:100%;box-shadow:0 0 0 2px #ffffff33}
-#gathered input[type=range]{min-width:0;height:32px;accent-color:var(--gold);background:linear-gradient(to right,var(--gold) var(--level),#c7e0f28c var(--level)) center/100% 3px no-repeat}
+#gathered input[type=range]{min-width:0;height:32px}
 .guest input[type=range]{width:clamp(65px,12vw,86px)}
-#gathered output{color:#d3e2ee;font-size:13px;min-width:4ch;text-align:right;font-variant-numeric:tabular-nums}
+#gathered output{min-width:4ch;text-align:right}
 #gathered details summary{text-align:left;padding:12px 0;font-weight:500}
 #gathered details{margin-top:10px;border-block:1px solid #c4ddec2e}
 #voiceSettings .line{display:grid;grid-template-columns:6.5rem minmax(0,1fr) 5ch}
 #micLevel{width:100%;height:12px;display:block}
 @media(max-width:450px){.guest{gap:7px;flex-wrap:wrap}#gathered .guest input[type=range]{flex:1;min-width:54px}.guest b{min-width:54px}}
+@media(max-width:369px){
+  #gathered .guest:has(input){display:grid;grid-template-columns:11px 1fr auto auto;row-gap:0}
+  .guest button{grid-area:1/4}
+  #gathered .guest input[type=range]{grid-area:2/2/3/4;width:100%}
+  #gathered output{grid-area:2/4}
+}
 #games[open]{padding-bottom:14px}
 #games .bayRow button{flex:1}
 #gameReady{font-size:14px;color:var(--gold);margin:10px 0;overflow-wrap:anywhere}
 #roundHUD{position:fixed;bottom:7%;left:50%;transform:translateX(-50%);z-index:3;background:#112840ed;color:var(--milk);text-align:center;border-radius:22px;font-size:16px;padding:11px 18px;line-height:1.5;width:max-content;max-width:90vw;font-variant-numeric:tabular-nums;pointer-events:none}
 #roundHUD.red{background:#773938f5}
 #roundHUD.counting{inset:0;display:grid;place-items:center;background:#142b42;transform:none;max-width:none;width:auto;border-radius:0;font-size:clamp(18px,3vw,30px)}
-.guest button{font-size:12px}
+.guest button{font-size:13px}
 #voiceDetail{margin:0 0 16px}
 #gathered>.bayRow>*{flex:1}
 #exitChoice{margin-top:5px}
@@ -101,7 +150,13 @@
   #gathered .bayAction,#gathered .smallOutline{padding-block:7px;min-height:38px}
   #exitChoice{margin-top:1px}
 }
-@media(max-height:570px){
-  #harbor{display:none}
-  .bayHeading{margin-bottom:7px}
+@media(max-height:660px){
+  #social .inset{padding-block:8px}
+  #social .bayHeading{margin-bottom:4px}
+  #harbor{height:40px}
+  #quay #socialIntro{font-size:.92rem;line-height:1.4;margin:5px 0 10px}
+  #quay .line{margin-block:3px}
+  #social #micNotice{padding-top:8px;margin-bottom:4px}
+  #quay #privacy{margin-bottom:10px;line-height:1.4}
+  #pasteLink summary{margin-top:0;min-height:44px}
 }

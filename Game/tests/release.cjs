@@ -15,7 +15,9 @@ async function check(){
   const policy=html.match(/Content-Security-Policy" content="([^"]+)"/)[1].split('; ')
   assert(policy.includes("script-src 'sha256-"+digest(scripts[0][1])+"'"))
   assert(policy.includes('connect-src wss://broker.emqx.io:8084'))
-  assert(policy.includes("default-src 'none'"))
+  assert(policy.includes("default-src 'none'")&&policy.includes("font-src data:"))
+  assert(html.includes('data:image/svg+xml;base64,'+fs.readFileSync(path.resolve(__dirname,'../src/favicon.svg'),'base64')))
+  assert(html.includes(fs.readFileSync(path.resolve(__dirname,'../src/wordmark.svg'),'utf8').trim()))
   assert(!html.includes('window.studio')&&!html.includes('#studio')&&!html.includes('/Users/'))
   assert(html.includes('name="referrer" content="no-referrer"'))
   const google='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
@@ -69,12 +71,18 @@ async function check(){
     await p.click('#cancelLook')
     await open('#walk-incomplete')
     await p.locator('#seaNotice').waitFor()
-    assert(await p.locator('#seaNotice').evaluate(notice=>
-      notice.getBoundingClientRect().top>document.getElementById('coverTools').getBoundingClientRect().bottom
-    ),'An incomplete invitation must not cover the title controls')
+    assert(await p.locator('#seaNotice').evaluate(notice=>{
+      const box=notice.getBoundingClientRect()
+      return [...document.querySelectorAll('#title button:not([hidden])')].every(b=>{
+        const r=b.getBoundingClientRect()
+        return r.left>=box.right||r.right<=box.left||r.top>=box.bottom||r.bottom<=box.top
+      })
+    }),'An incomplete invitation must not cover the title controls')
     assert.equal(await p.evaluate(()=>location.hash||document.querySelector('#social').open),false)
     await p.click('#together')
     assert.equal(await p.locator('#roomTitle').textContent(),'함께 걷기')
+    await p.evaluate(()=>document.fonts.ready)
+    assert.deepEqual(await p.evaluate(()=>[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family.replaceAll('"','')).sort()),['Gowun Dodum','Wanted Sans'])
     assert.equal(await p.inputValue('#linkMode'),'online')
     await p.click('#hideSocial')
     await p.click('#start')

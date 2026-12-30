@@ -50,7 +50,7 @@ async function main(){
         assert(await page.locator('#start').isVisible(),await page.locator('#status').textContent())
         const time=await page.evaluate(()=>Math.round(performance.now()))
         assert(await page.evaluate(()=>!window.studio))
-        if(mode==='badSave')assert.equal(await page.locator('#startText').innerText(),'Begin walk')
+        if(mode==='badSave')assert.equal(await page.locator('#startText').innerText(),'Walk solo')
         await page.locator('#start').click()
         await page.waitForFunction(()=>!document.getElementById('hud').hidden)
         const ms=await page.evaluate(()=>new Promise(res=>requestAnimationFrame(()=>requestAnimationFrame(()=>res(Math.round(performance.now()))))))
